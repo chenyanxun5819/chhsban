@@ -156,9 +156,9 @@ class TestM2RecognitionAccuracy:
         assert 't_blank' in thresholds
         assert 't_mark' in thresholds
         assert 't_other' in thresholds
-        assert thresholds['t_blank'] == 0.15
-        assert thresholds['t_mark'] == 0.40
-        assert thresholds['t_other'] == 0.25
+        assert thresholds['t_blank'] == 0.10
+        assert thresholds['t_mark'] == 0.30
+        assert thresholds['t_other'] == 0.20
     
     def test_m2_layout_templates_load(self):
         """M2: Both T100 and T060 templates load."""

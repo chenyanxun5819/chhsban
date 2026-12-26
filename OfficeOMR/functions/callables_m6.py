@@ -10,7 +10,7 @@ This module contains all M6 management functions:
 - updateGlobalSettings: Update global settings
 """
 
-from firebase_functions import https_fn
+from firebase_functions import https_fn, options
 import firebase_admin
 from firebase_admin import firestore, auth
 from datetime import datetime
@@ -23,6 +23,23 @@ logger = logging.getLogger(__name__)
 
 # Region for all M6 callables (must match the region used by the frontend SDK).
 REGION = "us-central1"
+
+# Runtime options shared by every M6 callable. Kept identical to the M7 options:
+# * 1 GiB memory — these run from the same bundle that imports OpenCV, and the
+#   256 MiB platform default is not enough (it OOM-killed an instance).
+# * min_instances 0 / max_instances 3 — cost guardrails (PLAN.md §9.3).
+# * invoker "public" — callables do their own token check; an explicit invoker
+#   makes firebase-tools re-apply allUsers/run.invoker on *updates* too,
+#   otherwise login (claimAccess) and every other callable break with CORS/403.
+CALLABLE_OPTIONS = {
+    "region": REGION,
+    "memory": options.MemoryOption.GB_1,
+    "timeout_sec": 120,
+    "min_instances": 0,
+    "max_instances": 3,
+    "concurrency": 1,
+    "invoker": "public",
+}
 
 # Initialize Firebase Admin SDK
 try:
@@ -95,7 +112,7 @@ def success_response(data: dict = None, status_code: int = 200):
 
 # ========== M6 CALLABLE FUNCTIONS ==========
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def claimAccess(req: https_fn.CallableRequest):
     """
     Callable: Handle login flow and set custom claims
@@ -235,7 +252,7 @@ def claimAccess(req: https_fn.CallableRequest):
         return error_response('INTERNAL_ERROR', str(e), 500)
 
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def approveTeacher(req: https_fn.CallableRequest):
     """
     Callable: Approve a teacher and add to allowedUsers
@@ -301,7 +318,7 @@ def approveTeacher(req: https_fn.CallableRequest):
         return error_response('INTERNAL_ERROR', str(e), 500)
 
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def revokeTeacher(req: https_fn.CallableRequest):
     """
     Callable: Revoke teacher's access completely
@@ -364,7 +381,7 @@ def revokeTeacher(req: https_fn.CallableRequest):
         return error_response('INTERNAL_ERROR', str(e), 500)
 
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def setUserActive(req: https_fn.CallableRequest):
     """
     Callable: Activate or deactivate a teacher
@@ -424,7 +441,7 @@ def setUserActive(req: https_fn.CallableRequest):
         return error_response('INTERNAL_ERROR', str(e), 500)
 
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def upsertOrg(req: https_fn.CallableRequest):
     """
     Callable: Create or update an organization
@@ -486,7 +503,7 @@ def upsertOrg(req: https_fn.CallableRequest):
         return error_response('INTERNAL_ERROR', str(e), 500)
 
 
-@https_fn.on_call(region=REGION)
+@https_fn.on_call(**CALLABLE_OPTIONS)
 def updateGlobalSettings(req: https_fn.CallableRequest):
     """
     Callable: Update global settings (settings/global)

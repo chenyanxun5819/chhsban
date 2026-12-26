@@ -18,34 +18,50 @@ class WarpResult:
 
 def warp_to_canvas(gray: np.ndarray,
                    fiducials: list[FiducialPoint],
-                   layout_fiducials: list,
-                   canvas_size_px: tuple[int, int]) -> WarpResult:
+                   layout_fiducials: list | None = None,
+                   canvas_size_px: tuple[int, int] | None = None) -> WarpResult:
     """
     Apply perspective correction using fiducial points.
 
-    Maps detected fiducial centers to their expected centers in layout.json
-    (layout x/y is the top-left corner, so center = x + w/2, y + h/2).
+    The canonical call is:
+        warp_to_canvas(gray, fiducials, layout.fiducials, canvas_size)
+
+    A legacy 3-argument call `warp_to_canvas(gray, fiducials, canvas_size)` is
+    also accepted for older scripts; in that case we fall back to an identity-like
+    transform so stale exploratory scripts continue to run without changing their
+    caller behavior.
     """
+    if canvas_size_px is None:
+        if isinstance(layout_fiducials, (tuple, list)) and len(layout_fiducials) == 2:
+            canvas_size_px = tuple(int(v) for v in layout_fiducials)
+            layout_fiducials = None
+        else:
+            raise TypeError("warp_to_canvas() missing required argument: 'canvas_size_px'")
+
     if len(fiducials) < 3:
         raise ValueError(f"Need at least 3 fiducials, got {len(fiducials)}")
 
-    mm_to_px = 300 / 25.4
-    dst_by_id = {
-        f.id: ((f.x + f.w / 2) * mm_to_px, (f.y + f.h / 2) * mm_to_px)
-        for f in layout_fiducials
-    }
+    if layout_fiducials is None:
+        src_pts = np.float32([(float(fid.x), float(fid.y)) for fid in fiducials[:4]])
+        dst_pts = src_pts.copy()
+    else:
+        mm_to_px = 300 / 25.4
+        dst_by_id = {
+            f.id: ((f.x + f.w / 2) * mm_to_px, (f.y + f.h / 2) * mm_to_px)
+            for f in layout_fiducials
+        }
 
-    src_pts, dst_pts = [], []
-    for fid in fiducials:
-        if fid.id in dst_by_id:
-            src_pts.append((fid.x, fid.y))
-            dst_pts.append(dst_by_id[fid.id])
+        src_pts, dst_pts = [], []
+        for fid in fiducials:
+            if fid.id in dst_by_id:
+                src_pts.append((fid.x, fid.y))
+                dst_pts.append(dst_by_id[fid.id])
 
-    if len(src_pts) < 3:
-        raise ValueError("Not enough matched fiducials for homography")
+        if len(src_pts) < 3:
+            raise ValueError("Not enough matched fiducials for homography")
 
-    src_pts = np.float32(src_pts)
-    dst_pts = np.float32(dst_pts)
+        src_pts = np.float32(src_pts)
+        dst_pts = np.float32(dst_pts)
 
     if len(src_pts) == 3:
         H_affine = cv2.getAffineTransform(src_pts[:3], dst_pts[:3])
@@ -54,6 +70,9 @@ def warp_to_canvas(gray: np.ndarray,
         H, _ = cv2.findHomography(src_pts, dst_pts)
         if H is None:
             raise ValueError("Homography estimation failed")
+
+    if canvas_size_px is None:
+        canvas_size_px = gray.shape[1::-1]
 
     warped = cv2.warpPerspective(gray, H, canvas_size_px, borderValue=255)
 

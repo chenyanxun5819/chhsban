@@ -92,6 +92,8 @@ def generate_pdf(
     school_name: str = "Nama Sekolah",
     exam_name: str = "Nama Peperiksaan",
     subject_name: str = "Mata Pelajaran",
+    qr_data: Optional[str] = None,
+    question_count: Optional[int] = None,
 ) -> bytes:
     """
     生成答案纸 PDF 内容（二进制）
@@ -101,6 +103,8 @@ def generate_pdf(
     - school_name: 学校名称
     - exam_name: 考试名称
     - subject_name: 科目名称
+    - qr_data: 二维码数据（可选，默认从 layout 生成）
+    - question_count: 题数限制（可选，只印前 q 题，其余题目列不画）
     
     返回：PDF 二进制内容
     """
@@ -177,8 +181,8 @@ def generate_pdf(
     
     # ==================== 二维码 ====================
     if layout.qrcode:
-        qr_data = f"{layout.template_id};d={layout.id_digits};o={layout.option_count}"
-        qr_png = _generate_qrcode_image(qr_data, layout.qrcode.w)
+        qr_payload = qr_data or f"{layout.template_id};d={layout.id_digits};o={layout.option_count}"
+        qr_png = _generate_qrcode_image(qr_payload, layout.qrcode.w)
         
         # 使用临时文件，因为 reportlab drawImage 需要文件路径
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
@@ -202,12 +206,18 @@ def generate_pdf(
     
     # ==================== 选项表头 ====================
     # 在每个栏顶部显示选项字母（A, B, C, D, [E]）
+    # 如果指定 question_count，只在有题目的栏印表头
     c.setFont("Helvetica", 9)
     opt_letters = "ABCDE"[:layout.option_count]
     
+    # 确定哪些栏有题目（受 question_count 限制）
+    questions_for_header = layout.questions
+    if question_count is not None:
+        questions_for_header = [q for q in layout.questions if q.q <= question_count]
+    
     # 每栏第一题（以 A 圈 x 坐标去重得到各栏）
     seen_cols = set()
-    for q in layout.questions:
+    for q in questions_for_header:
         if not q.bubbles:
             continue
         key = round(q.bubbles[0].cx, 3)
@@ -222,7 +232,12 @@ def generate_pdf(
             )
     
     # ==================== 题目区域 ====================
-    for q in layout.questions:
+    # 如果指定 question_count，只印前 question_count 题
+    questions_to_draw = layout.questions
+    if question_count is not None:
+        questions_to_draw = [q for q in layout.questions if q.q <= question_count]
+    
+    for q in questions_to_draw:
         # 题号
         # 题号右对齐，右端落在 A 圈左缘再往左 1.5mm，避免与 A 圈重叠
         first = q.bubbles[0]
@@ -231,18 +246,29 @@ def generate_pdf(
         c.setFont("Helvetica", 7)
         c.drawRightString(q_right_x * mm, (page_h_mm - first.cy - 1) * mm, str(q.q))
         
-        # 气泡（空心圆圈）
+        # 气泡（空心圆圈）+ 选项字母（浅灰色、细字）
         for bubble in q.bubbles:
             bw = bubble.w or 2 * bubble.r
             bh = bubble.h or 2 * bubble.r
-            c.rect(
+            c.roundRect(
                 (bubble.cx - bw / 2) * mm,
                 (page_h_mm - bubble.cy - bh / 2) * mm,
                 bw * mm,
                 bh * mm,
+                (bubble.corner_radius if bubble.corner_radius > 0 else bh / 2) * mm,
                 stroke=1,
                 fill=0,
             )
+            
+            # 在胶囊内印出选项字母（浅灰色、足够小且不触外框）
+            c.setFont("Helvetica", 3.0)
+            c.setFillGray(0.6)  # 浅灰色
+            c.drawCentredString(
+                bubble.cx * mm,
+                (page_h_mm - bubble.cy - 0.45) * mm,
+                bubble.opt,
+            )
+            c.setFillGray(0.0)  # 恢复黑色
         
         # 回印格（细线圆圈；x/y/w/h 为外接正方形）
         fs = q.feedback_slot

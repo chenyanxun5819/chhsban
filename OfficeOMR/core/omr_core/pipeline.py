@@ -39,7 +39,9 @@ def recognize(image_bytes: bytes,
              config: dict = None,
              template_id: str = None,
              page_index: int = 0,
-             save_debug_image: str | Path = None) -> schema.RecognitionResult:
+             save_debug_image: str | Path = None,
+             gray_image: np.ndarray = None,
+             question_count: int = None) -> schema.RecognitionResult:
     """
     Recognize a single sheet image or PDF page.
     
@@ -52,7 +54,8 @@ def recognize(image_bytes: bytes,
     6. Score all bubbles
     7. Decide status (single/blank/multi/ambiguous)
     8. Extract student ID
-    9. Output result JSON
+    9. Detect excess answers (M9 step (e))
+    10. Output result JSON
     
     Args:
         image_bytes: Image or PDF file bytes
@@ -61,6 +64,10 @@ def recognize(image_bytes: bytes,
         template_id: Template ID for result (if None, uses layout.template_id)
         page_index: Page index in PDF (0 for single images)
         save_debug_image: If set, save annotated image to this path
+        gray_image: Optional pre-decoded grayscale page. When provided, it is used
+            directly and `image_bytes` is not re-parsed (useful for multi-page
+            batches where all pages are decoded once by the caller).
+        question_count: Expected question count from exam data (if set, marks answers beyond this as excess)
         
     Returns:
         RecognitionResult object
@@ -74,19 +81,25 @@ def recognize(image_bytes: bytes,
     
     try:
         # Step 1: Read image
-        images = list(pdfio.read_bytes(image_bytes, filename=f"page-{page_index}.jpg"))
-        if page_index >= len(images):
-            return schema.RecognitionResult(
-                template_id=template_id,
-                status="failed",
-                error=schema.RecognitionError(
-                    code="PAGE_NOT_FOUND",
-                    message=f"Page {page_index} not found in input"
-                ),
-                timing_ms=int((time.time() - start_time) * 1000)
-            )
-        
-        gray = images[page_index]
+        if gray_image is not None:
+            # Caller already decoded this page (e.g. a multi-page batch decodes the
+            # source once and feeds each page in turn). Reuse it instead of
+            # re-parsing `image_bytes` for every page.
+            gray = gray_image
+        else:
+            images = list(pdfio.read_bytes(image_bytes, filename=f"page-{page_index}.jpg"))
+            if page_index >= len(images):
+                return schema.RecognitionResult(
+                    template_id=template_id,
+                    status="failed",
+                    error=schema.RecognitionError(
+                        code="PAGE_NOT_FOUND",
+                        message=f"Page {page_index} not found in input"
+                    ),
+                    timing_ms=int((time.time() - start_time) * 1000)
+                )
+
+            gray = images[page_index]
         
         # Step 1.5: Validate resolution and normalize to 3508 px (A4 height at 300 dpi)
         # This ensures all downstream detections (fiducials, bubbles) use consistent 
@@ -128,6 +141,24 @@ def recognize(image_bytes: bytes,
                 ),
                 timing_ms=int((time.time() - start_time) * 1000)
             )
+        
+        # Step 2.1b: Detect and decode QR code (M7)
+        # QR code contains: "TEMPLATE_ID;d=ID_DIGITS;o=OPTION_COUNT"
+        # This validates that the submitted sheet matches the teacher's setup
+        qr_content = detect.detect_and_decode_qrcode(gray)
+        qr_data = None
+        qr_mismatch = False
+        
+        if qr_content:
+            qr_data = detect.parse_qrcode_content(qr_content)
+            if qr_data:
+                logger.info(f"QR code decoded: {qr_content}")
+                # Note: Template validation against org settings is done in Cloud Function
+                # This just logs the QR data; actual mismatch handling is higher-level
+            else:
+                logger.warning(f"QR code detected but parsing failed: {qr_content}")
+        else:
+            logger.debug("No QR code detected (optional for M2-M6, required for M7)")
         
         # Step 2.2: Now apply preprocessing for bubble detection
         blurred = cv2.GaussianBlur(gray, (5, 5), 0)
@@ -193,6 +224,7 @@ def recognize(image_bytes: bytes,
         answers = []
         ambiguous_count = 0
         multi_count = 0
+        excess_answer_count = 0
         
         for bubble_score in bubble_scores:
             status, choices = decide.decide_question_status(
@@ -201,6 +233,19 @@ def recognize(image_bytes: bytes,
             answer = decide.build_answer_object(
                 bubble_score.q, status, choices, bubble_score.scores
             )
+            
+            # M9 step (e): Check for excess answers (beyond question_count)
+            warning = None
+            if question_count is not None and bubble_score.q > question_count:
+                # This answer is beyond the expected question count
+                if status in ('single', 'multi', 'ambiguous'):
+                    # Only warn if student actually marked something
+                    warning = 'excess_answer'
+                    excess_answer_count += 1
+            
+            if warning:
+                answer.warning = warning
+            
             answers.append(answer)
             if status == 'ambiguous':
                 ambiguous_count += 1
@@ -244,6 +289,7 @@ def recognize(image_bytes: bytes,
             ),
             answers=answers,
             summary=summary,
+            qr_code=qr_data,
             timing_ms=int((time.time() - start_time) * 1000)
         )
         

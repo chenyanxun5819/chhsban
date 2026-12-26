@@ -20,6 +20,6 @@ gcloud functions deploy recognize_sheet `
 	--timeout=120s `
 	--max-instances=3 `
 	--min-instances=0 `
-	--remove-env-vars=STORAGE_BUCKET
+	--set-env-vars=STORAGE_BUCKET=officeomr-fe542.firebasestorage.app
 
 if ($LASTEXITCODE -ne 0) { throw "gcloud deploy 失败 (exit code $LASTEXITCODE)" }

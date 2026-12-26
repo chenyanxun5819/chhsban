@@ -27,7 +27,7 @@ class TestQRCodeLayout:
         assert layout.qrcode is not None
         assert isinstance(layout.qrcode, QRCode)
         assert layout.qrcode.x == 177.0  # 右上角
-        assert layout.qrcode.y == 10.0
+        assert layout.qrcode.y == 40.0  # 分数框下方，避开页头元素
         assert layout.qrcode.w == 20.0
         assert layout.qrcode.h == 20.0
     
@@ -37,7 +37,7 @@ class TestQRCodeLayout:
         
         assert layout.qrcode is not None
         assert layout.qrcode.x == 177.0
-        assert layout.qrcode.y == 10.0
+        assert layout.qrcode.y == 40.0  # 分数框下方，避开页头元素
         assert layout.qrcode.w == 20.0
         assert layout.qrcode.h == 20.0
     

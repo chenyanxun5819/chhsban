@@ -86,7 +86,57 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
 
-    // ========== jobs/{jobId} 集合 ==========
+    // ========== exams/{examId} 集合（M7 新增）==========
+    // 路径: exams/{examId}
+    // 数据模型：
+    //   - ownerUid: 出卷人 UID
+    //   - graders: 批改人数组（本阶段恆为空）
+    //   - subject: 科目
+    //   - grade: 年级
+    //   - questionCount: 总题数
+    //   - qrCode: 专属 QR 编码（包含 v: 1 或 v: 2）
+    //   - answerKey: 标准答案（M7 新增，永久保存）
+    // 规则: teacher 能读自己出卷的试卷，只读
+
+    match /exams/{examId} {
+      // teacher 只读自己出卷的试卷
+      allow read: if isTeacherActive() 
+        && resource.data.ownerUid == request.auth.uid;
+      
+      // 禁止前端直接写入任何数据
+      // 所有 exam 操作都必须通过 Cloud Functions
+      allow create, update, delete: if false;
+    }
+
+    // ========== examResults/{examId}_{studentId} 集合（M7/M10 新增）==========
+    // 路径: examResults/{examId}_{studentId}
+    // 数据模型（M10 扩展）：
+    //   - examId, studentId: 文档 ID 的组成部分
+    //   - ownerUid: 出卷人 UID
+    //   - gradedByUid: 批改人 UID
+    //   - batchId: 批次 ID（同一上传批次）
+    //   - batchLabel: 批次标签（班级/标签）
+    //   - scanSeq: 扫描顺序（回印用）
+    //   - correctCount, totalCount: 答对/总题数
+    //   - gradeStatus: graded / pending_review / conflict / needs_id
+    //   - recognizedAnswers, recognizedConfidences: 识别结果
+    //   - teacherOverrides: 教师覆盖记录
+    //   - createdAt, expiresAt: 时间戳
+    // 规则: teacher 能读自己出卷或批改的试卷成绩，只读
+
+    match /examResults/{result} {
+      // teacher 只读自己出卷或批改的成绩
+      allow read: if isTeacherActive() && (
+        resource.data.ownerUid == request.auth.uid ||
+        resource.data.gradedByUid == request.auth.uid
+      );
+      
+      // 禁止前端直接写入任何数据
+      // 所有成绩操作都必须通过 Cloud Functions
+      allow create, update, delete: if false;
+    }
+
+    // ========== jobs/{jobId} 集合（M5/M7 现有）==========
     // 路径: jobs/{jobId}
     // 数据模型见 3.2 节、M7 实现
     // 规则: teacher 只读自己的（写入由 Functions 完成）

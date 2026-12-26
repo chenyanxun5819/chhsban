@@ -95,6 +95,47 @@ def read_image_file(file_path: str | Path, target_dpi: int = 300) -> Generator[n
     yield img
 
 
+def count_pages(data: bytes, filename: str = "unknown") -> int:
+    """
+    Return the number of pages/images contained in ``data``.
+
+    A PDF yields its page count; any single image (JPG/PNG/...) yields 1.
+    This is deliberately cheap (it does NOT render any page) so callers can
+    enforce upload page limits before running the expensive pipeline.
+
+    Args:
+        data: Raw file bytes
+        filename: Filename hint for format detection (e.g., "scan.pdf")
+
+    Returns:
+        Page count (>= 1)
+
+    Raises:
+        ValueError: if the payload can't be parsed as an image or PDF
+    """
+    suffix = Path(filename).suffix.lower()
+
+    # PDF by extension, or by magic bytes (the Cloud Function only passes a hint).
+    if suffix == ".pdf" or data[:4] == b"%PDF":
+        try:
+            pdf = pdfium.PdfDocument(data)
+        except Exception as e:
+            raise ValueError(f"Failed to parse PDF: {e}")
+        return len(pdf)
+
+    # Single image?
+    img_array = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if img_array is not None:
+        return 1
+
+    # Fallback: try PDF (mirrors read_bytes' behaviour)
+    try:
+        pdf = pdfium.PdfDocument(data)
+    except Exception as e:
+        raise ValueError(f"Failed to decode as image or PDF: {e}")
+    return len(pdf)
+
+
 def read_bytes(data: bytes, filename: str = "unknown") -> Generator[np.ndarray, None, None]:
     """
     Read from raw bytes, auto-detecting format.

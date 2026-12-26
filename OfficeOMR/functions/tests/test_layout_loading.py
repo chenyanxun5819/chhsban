@@ -1,16 +1,24 @@
 """Unit tests for layout loading in main.py."""
 
-import os
-import sys
+import importlib.util
 import json
 import pytest
 import tempfile
 from pathlib import Path
 
-# Add functions directory to path for imports
-sys.path.insert(0, os.path.dirname(__file__))
+# 用 importlib 直接加载 functions/main.py，避免把 functions/ 加进 sys.path：
+# 那会让同步副本 functions/omr_core 覆盖已安装的 omr_core，进而影响其他测试。
+_MAIN_PATH = Path(__file__).resolve().parents[1] / "main.py"
+_spec = importlib.util.spec_from_file_location(
+    "functions_main_under_test_layout", _MAIN_PATH
+)
+_main = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_main)
 
-from main import load_layout_from_file, ALLOWED_TEMPLATES, _layout_cache
+load_layout_from_file = _main.load_layout_from_file
+ALLOWED_TEMPLATES = _main.ALLOWED_TEMPLATES
+_layout_cache = _main._layout_cache
+
 from sheetgen.layout import LayoutConfig
 
 

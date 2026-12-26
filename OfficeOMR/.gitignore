@@ -27,3 +27,18 @@ firebase-debug.log
 functions/*-key.json
 functions/serviceAccount*.json
 functions/firebase-key.json
+# Firebase/GCP service account keys downloaded from the console (NEVER commit)
+officeomr-*.json
+*-firebase-adminsdk-*.json
+*-credentials.json
+
+# Python virtualenvs (this project is now a standalone repo)
+venv/
+env/
+ENV/
+
+# Scratch / runtime output that is not part of the build
+temp/
+
+# Node dependencies (functions/tests 的 Firestore rules 测试)
+node_modules/

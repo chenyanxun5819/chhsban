@@ -46,6 +46,8 @@ class Bubble:
     r: float  # 等面积半径 (mm)，仅为兼容旧代码；长方形请用 w/h
     w: float = 0.0  # 长方形宽 (mm)
     h: float = 0.0  # 长方形高 (mm)
+    shape: str = "capsule"  # capsule 或 rectangle
+    corner_radius: float = 1.25  # 胶囊圆角半径 (mm)
 
 
 @dataclass
@@ -131,6 +133,84 @@ class LayoutConfig:
     def to_json(self) -> str:
         """转换为 JSON 字符串"""
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "LayoutConfig":
+        """从 layout.json 反序列化（to_dict() 的逆运算）。
+
+        layout.json 是坐标的唯一真相来源，识别端一律经此入口读取。
+        未知的额外键（例如 feedback_slot_shape、id_layout）会被忽略。
+        """
+        mark = data.get("orientation_mark") or {}
+        qr = data.get("qrcode")
+        return cls(
+            template_id=data["template_id"],
+            version=int(data.get("version", 1)),
+            page_mm=list(data["page_mm"]),
+            fiducials=[
+                Fiducial(
+                    id=f["id"],
+                    x=f["x"],
+                    y=f["y"],
+                    w=f.get("w", 7.0),
+                    h=f.get("h", 7.0),
+                )
+                for f in data.get("fiducials", [])
+            ],
+            orientation_mark=OrientationMark(
+                x=mark.get("x", 105.0),
+                y=mark.get("y", 11.0),
+                w=mark.get("w", 20.0),
+                h=mark.get("h", 4.0),
+            ),
+            canvas_dpi=int(data.get("canvas_dpi", 300)),
+            questions=[
+                Question(
+                    q=q["q"],
+                    bubbles=[
+                        Bubble(
+                            opt=b["opt"],
+                            cx=b["cx"],
+                            cy=b["cy"],
+                            r=b["r"],
+                            w=b.get("w", 0.0),
+                            h=b.get("h", 0.0),
+                            shape=b.get("shape", "capsule"),
+                            corner_radius=b.get("corner_radius", 1.25),
+                        )
+                        for b in q.get("bubbles", [])
+                    ],
+                    feedback_slot=dict(q.get("feedback_slot") or {}),
+                )
+                for q in data.get("questions", [])
+            ],
+            id_columns=[
+                IDColumn(
+                    col=c["col"],
+                    bubbles=[
+                        IDBubble(
+                            digit=b["digit"],
+                            cx=b["cx"],
+                            cy=b["cy"],
+                            r=b["r"],
+                            w=b.get("w", 0.0),
+                            h=b.get("h", 0.0),
+                        )
+                        for b in c.get("bubbles", [])
+                    ],
+                )
+                for c in data.get("id_columns", [])
+            ],
+            option_count=int(data.get("option_count", 5)),
+            id_digits=int(data.get("id_digits", 5)),
+            score_box=dict(data.get("score_box") or {}),
+            qrcode=(
+                QRCode(x=qr["x"], y=qr["y"], w=qr["w"], h=qr["h"]) if qr else None
+            ),
+            name_line=data.get("name_line"),
+            class_line=data.get("class_line"),
+            id_line=data.get("id_line"),
+        )
 
 
 # 证号区几何（mm）：每位数字一行，每行 0-9 由左到右
@@ -218,7 +298,8 @@ class TemplatePresets:
         # 构建题目列表
         questions = []
         bubble_r = 1.9  # 仅用于回印格定位的偏移（mm）
-        bubble_w, bubble_h = 4.6, 2.8  # 答题长方形 宽×高（mm）
+        bubble_w, bubble_h = 4.4, 2.5  # 答题胶囊 宽×高（mm）
+        bubble_shape, bubble_corner_radius = "capsule", 1.25
         opt_letters = "ABCDE"[:option_count]
         
         # 选项间距计算：确保满足 ≥ 6mm 约束
@@ -248,7 +329,8 @@ class TemplatePresets:
                     opt_cx = opt_x_base + opt_idx * opt_spacing_between
                     bubbles.append(Bubble(opt=opt, cx=opt_cx, cy=q_y,
                                           r=round((bubble_w * bubble_h / 3.141592653589793) ** 0.5, 3),
-                                          w=bubble_w, h=bubble_h))
+                                          w=bubble_w, h=bubble_h, shape=bubble_shape,
+                                          corner_radius=bubble_corner_radius))
                 
                 # 回印格（选项右侧）
                 if bubbles:
@@ -290,7 +372,7 @@ class TemplatePresets:
             option_count=option_count,
             id_digits=id_digits,
             score_box=score_box,
-            qrcode=QRCode(x=177.0, y=10.0, w=20.0, h=20.0),  # 右上角，距边缘 ≥ 7mm
+            qrcode=QRCode(x=177.0, y=40.0, w=20.0, h=20.0),  # 右侧空白区（避开 Markah）
             name_line=name_line,
             class_line=class_line,
             id_line=id_line,
@@ -332,7 +414,8 @@ class TemplatePresets:
         # 构建题目列表（气泡更大）
         questions = []
         bubble_r = 2.1  # 仅用于回印格定位的偏移（mm）
-        bubble_w, bubble_h = 5.0, 3.0  # T060 答题长方形 宽×高（mm）
+        bubble_w, bubble_h = 4.4, 2.5  # 答题胶囊 宽×高（mm）
+        bubble_shape, bubble_corner_radius = "capsule", 1.25
         opt_letters = "ABCDE"[:option_count]
         
         # 可用宽度（去掉两侧 10mm 边距）
@@ -358,7 +441,8 @@ class TemplatePresets:
                     opt_cx = opt_x_base + opt_idx * opt_spacing_between
                     bubbles.append(Bubble(opt=opt, cx=opt_cx, cy=q_y,
                                           r=round((bubble_w * bubble_h / 3.141592653589793) ** 0.5, 3),
-                                          w=bubble_w, h=bubble_h))
+                                          w=bubble_w, h=bubble_h, shape=bubble_shape,
+                                          corner_radius=bubble_corner_radius))
                 
                 # 回印格（7 × 7 mm）
                 if bubbles:
@@ -400,8 +484,30 @@ class TemplatePresets:
             option_count=option_count,
             id_digits=id_digits,
             score_box=score_box,
-            qrcode=QRCode(x=177.0, y=10.0, w=20.0, h=20.0),  # 右上角，距边缘 ≥ 7mm
+            qrcode=QRCode(x=177.0, y=40.0, w=20.0, h=20.0),  # 右侧空白区（避开 Markah）
             name_line=name_line,
             class_line=class_line,
             id_line=id_line,
         )
+
+
+def load_layout_for_exam(template_id: str, option_count: int, id_digits: int = 5) -> LayoutConfig:
+    """
+    动态加载试卷对应的 layout（取代静态 layout 文件）。
+
+    参数：
+    - template_id: "T060-A4-v1" 或 "T100-A4-v1"
+    - option_count: 4 或 5
+    - id_digits: 学号位数（默认 5）
+
+    返回：LayoutConfig 对象
+
+    说明：答案纸产生、识别与回印一律使用此函数动态产生 layout，
+    确保同一试卷在三个环节使用的座标完全一致。
+    """
+    if template_id == "T060-A4-v1":
+        return TemplatePresets.T060_A4_v1(id_digits=id_digits, option_count=option_count)
+    elif template_id == "T100-A4-v1":
+        return TemplatePresets.T100_A4_v1(id_digits=id_digits, option_count=option_count)
+    else:
+        raise ValueError(f"Unknown template: {template_id}. Must be 'T060-A4-v1' or 'T100-A4-v1'")

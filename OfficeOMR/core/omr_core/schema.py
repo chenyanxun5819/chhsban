@@ -36,6 +36,7 @@ class Answer(BaseModel):
     choices: list[str] = Field(default_factory=list, description="Selected choices (A–E) or empty")
     status: str = Field(..., description="Recognition status: single|blank|multi|ambiguous")
     scores: dict[str, float] = Field(..., description="Fill scores for all options")
+    warning: Optional[str] = Field(default=None, description="Warning message, e.g., 'excess_answer' if beyond question_count")
 
 
 class RecognitionError(BaseModel):
@@ -64,6 +65,7 @@ class RecognitionResult(BaseModel):
     student_id: Optional[StudentId] = Field(default=None, description="Student ID recognition")
     answers: list[Answer] = Field(default_factory=list, description="Per-question answers")
     summary: AnswerSummary = Field(default_factory=AnswerSummary, description="Summary counts")
+    qr_code: Optional[dict] = Field(default=None, description="QR code content (M7): {'template_id': ..., 'id_digits': ..., 'option_count': ...}")
     timing_ms: int = Field(default=0, description="Recognition time in milliseconds")
 
     def needs_review(self) -> bool:

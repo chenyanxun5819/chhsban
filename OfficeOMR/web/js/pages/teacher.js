@@ -1,5 +1,5 @@
 /**
- * 教师工作流页面
+ * 教师工作流页面（试卷条列版）
  */
 
 class TeacherPage {
@@ -10,752 +10,967 @@ class TeacherPage {
     this.functions = functions;
     this.orgId = null;
     this.orgData = null;
+    this.examRecords = new Map();
+    this.uploadLimits = null;
   }
 
-  /**
-   * 渲染教师页面
-   */
   async render() {
     const user = this.authFlow.auth.currentUser;
     this.orgId = await this.authFlow.getUserOrgId();
-    
-    // 获取组织信息
-    if (this.orgId) {
-      try {
-        const orgRef = this.firestore.collection('orgs').doc(this.orgId);
-        const doc = await orgRef.get();
-        if (doc.exists) {
-          this.orgData = doc.data();
-        }
-      } catch (error) {
-        console.error("Failed to load org data:", error);
-      }
-    }
-    
+    this.orgData = await this.loadOrgData(this.orgId);
+
     this.container.innerHTML = `
       <div class="page teacher-page">
         <div class="header">
-          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
             <div>
               <h1>OfficeOMR 教师工作台</h1>
-              <p>${this.orgData ? this.orgData.name : '加载中...'}</p>
+              <p>${this.orgData ? this.orgData.name : "加载中..."}</p>
             </div>
             <button id="teacher-logout-btn" class="logout-btn">退出登录</button>
           </div>
         </div>
-        
+
         <div class="content">
-          <!-- 用户信息 -->
-          <div style="background: #f5f5f5; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
-            <div style="font-size: 13px; color: #666;">
+          <div style="background:#f5f5f5;padding:15px;border-radius:6px;margin-bottom:20px;">
+            <div style="font-size:13px;color:#666;">
               <p>📧 邮箱: <strong>${user.email}</strong></p>
               <p>👤 角色: <strong>Teacher</strong></p>
-              <p>🏢 组织: <strong>${this.orgData ? this.orgData.name : '加载中...'}</strong></p>
+              <p>🏢 组织: <strong>${this.orgData ? this.orgData.name : "加载中..."}</strong></p>
             </div>
           </div>
-          
-          <!-- 快速操作 -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
-            <button class="quick-action-btn" id="download-sheet-btn">
-              <span style="font-size: 24px;">📄</span>
-              <span>下载答题纸</span>
-            </button>
-            <button class="quick-action-btn" id="recognize-btn">
-              <span style="font-size: 24px;">🔍</span>
-              <span>识别答题纸</span>
-            </button>
-            <button class="quick-action-btn" id="view-results-btn">
-              <span style="font-size: 24px;">📊</span>
-              <span>查看识别结果</span>
-            </button>
-          </div>
-          
-          <!-- 标签页导航 -->
-          <div class="tabs">
-            <button class="tab-btn active" data-tab="m7">
-              <span>📝 M7 答案管理</span>
-            </button>
-            <button class="tab-btn" data-tab="recognize">
-              <span>🔍 识别答题纸</span>
-            </button>
-            <button class="tab-btn" data-tab="results">
-              <span>📊 历史记录</span>
-            </button>
-            <button class="tab-btn" data-tab="quota">
-              <span>📈 配额使用</span>
-            </button>
-          </div>
-          
-          <!-- M7 答案管理标签页 -->
-          <div id="m7-tab" class="tab-content active">
-            <h2>📝 M7 答案纸管理</h2>
-            <p style="color: #666; font-size: 13px; margin-bottom: 20px;">
-              上传或输入标准答案，教师可以进行学生答题纸的自动识别和评分
-            </p>
-            
-            <!-- 上传方式选择 -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
-              <button class="m7-method-btn active" data-method="image" style="padding: 20px; border: 2px solid #667eea; background: white; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; text-align: center;">
-                <span style="font-size: 28px;">📷</span>
-                <span style="display: block; margin-top: 8px; font-weight: 600;">上传图片</span>
-                <span style="display: block; font-size: 12px; color: #666; margin-top: 4px;">扫描答案纸</span>
-              </button>
-              <button class="m7-method-btn" data-method="manual" style="padding: 20px; border: 2px solid #ddd; background: white; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; text-align: center;">
-                <span style="font-size: 28px;">✍️</span>
-                <span style="display: block; margin-top: 8px; font-weight: 600;">手动输入</span>
-                <span style="display: block; font-size: 12px; color: #666; margin-top: 4px;">直接输入答案</span>
-              </button>
-            </div>
-            <style>
-              .m7-method-btn.active {
-                border-color: #667eea !important;
-                background: #f0f4ff !important;
-                color: #667eea;
-                font-weight: 600;
-              }
-              .m7-method-btn:hover {
-                border-color: #667eea !important;
-                transform: translateY(-2px);
-                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
-              }
-            </style>
-            
-            <!-- 图片上传方式 -->
-            <div id="m7-image-method" class="m7-method-content">
-              <div style="background: white; padding: 20px; border-radius: 6px; border: 2px dashed #667eea; text-align: center;">
-                <div id="m7-file-drop-zone" style="min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                  <div style="font-size: 32px; margin-bottom: 10px;">📁</div>
-                  <p style="font-size: 14px; font-weight: 500; margin-bottom: 5px;">拖拽或点击选择图片</p>
-                  <p style="font-size: 12px; color: #999;">支持 PNG、JPG、PDF 格式</p>
-                </div>
-                <input type="file" id="m7-file-input" accept="image/*,.pdf" style="display: none;" />
-              </div>
-              
-              <div style="margin-top: 15px;">
-                <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">考试名称</label>
-                <input type="text" id="m7-exam-name-image" placeholder="如：2024年11月月考数学" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; margin-bottom: 15px;" />
 
-                <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">答题纸版型</label>
-                <select id="m7-template-select" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;">
-                  <option value="T100-A4">T100-A4 (100 题)</option>
-                  <option value="T060-A4">T060-A4 (60 题)</option>
-                </select>
-              </div>
-              
-              <button id="m7-upload-image-btn" style="width: 100%; padding: 12px; margin-top: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;" disabled>
-                上传答案图片
-              </button>
-            </div>
-            
-            <!-- 手动输入方式 -->
-            <div id="m7-manual-method" class="m7-method-content" style="display: none;">
-              <div style="background: white; padding: 20px; border-radius: 6px;">
-                <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">考试名称</label>
-                <input type="text" id="m7-exam-name" placeholder="如：2024年11月月考数学" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; margin-bottom: 15px;" />
-                
-                <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">答题纸版型</label>
-                <select id="m7-template-select-manual" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; margin-bottom: 15px;">
-                  <option value="T100-A4">T100-A4 (100 题)</option>
-                  <option value="T060-A4">T060-A4 (60 题)</option>
-                </select>
-                
-                <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">标准答案 (逗号分隔，如：A,B,C,A,A,...)</label>
-                <textarea id="m7-answers-input" placeholder="输入答案，用逗号分隔。支持：A, B, C, D（单选）或 AB, AC（多选）" style="width: 100%; height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: monospace; margin-bottom: 15px;"></textarea>
-                
-                <button id="m7-upload-manual-btn" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;">
-                  提交答案
-                </button>
-              </div>
-            </div>
-            
-            <!-- 上传状态 -->
-            <div id="m7-status" style="margin-top: 15px; display: none; padding: 12px; border-radius: 6px; font-size: 13px;"></div>
-            
-            <!-- 已上传答案信息 -->
-            <div id="m7-answer-key-info" style="margin-top: 25px; display: none; background: #f5f5f5; padding: 15px; border-radius: 6px;">
-              <h3 style="margin-bottom: 10px;">📋 当前答案纸</h3>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
-                <div>
-                  <p style="font-size: 12px; color: #999;">考试名称</p>
-                  <p style="font-size: 14px; font-weight: 600;" id="m7-current-exam"></p>
-                </div>
-                <div>
-                  <p style="font-size: 12px; color: #999;">答题纸版型</p>
-                  <p style="font-size: 14px; font-weight: 600;" id="m7-current-template"></p>
-                </div>
-                <div>
-                  <p style="font-size: 12px; color: #999;">上传时间</p>
-                  <p style="font-size: 14px; font-weight: 600;" id="m7-current-time"></p>
-                </div>
-                <div>
-                  <p style="font-size: 12px; color: #999;">总题数</p>
-                  <p style="font-size: 14px; font-weight: 600;" id="m7-current-count"></p>
-                </div>
-                <div>
-                  <p style="font-size: 12px; color: #999;">状态</p>
-                  <p style="font-size: 14px; font-weight: 600;" id="m7-current-status"></p>
-                </div>
-                <div style="display: flex; align-items: flex-end;">
-                  <button id="m7-download-btn" style="width: 100%; padding: 8px; background: white; border: 1px solid #667eea; color: #667eea; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
-                    下载答题纸
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- 识别标签页 -->
-          <div id="recognize-tab" class="tab-content active">
-            <h2>识别答题纸</h2>
-            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">
-              上传答题纸图片或 PDF 进行自动识别
-            </p>
-            
-            <div style="background: white; padding: 20px; border-radius: 6px; border: 2px dashed #667eea;">
-              <div id="file-drop-zone" style="text-align: center; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                <div style="font-size: 32px; margin-bottom: 10px;">📁</div>
-                <p style="font-size: 14px; font-weight: 500; margin-bottom: 5px;">拖拽文件到此，或点击选择</p>
-                <p style="font-size: 12px; color: #999;">支持图片（JPG、PNG）或 PDF</p>
-              </div>
-              <input type="file" id="recognize-file-input" accept="image/*,.pdf" style="display: none;" />
-            </div>
-            
-            <!-- 模板选择 -->
-            <div style="margin-top: 15px;">
-              <label style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px;">答题纸版型</label>
-              <select id="template-select" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;">
-                <option value="T100-A4-v1">T100-A4-v1 (100 题)</option>
-                <option value="T060-A4-v1">T060-A4-v1 (60 题)</option>
-              </select>
-            </div>
-            
-            <!-- 识别按钮 -->
-            <button id="submit-recognize-btn" style="width: 100%; padding: 12px; margin-top: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;" disabled>
-              开始识别
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+            <h2 style="margin:0;">试卷列表</h2>
+            <button id="new-exam-toggle-btn" style="padding:10px 14px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">
+              + 新增试卷
             </button>
-            
-            <!-- 状态信息 -->
-            <div id="recognize-status" style="margin-top: 15px; display: none; padding: 12px; border-radius: 6px; font-size: 13px;"></div>
-            
-            <!-- 识别结果 -->
-            <div id="recognize-result" style="margin-top: 20px; display: none;">
-              <h3>识别结果</h3>
-              <div style="background: white; padding: 15px; border-radius: 6px; border: 1px solid #ddd; margin-top: 10px;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
-                  <div>
-                    <p style="font-size: 12px; color: #999;">学号</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-student-id">-</p>
-                  </div>
-                  <div>
-                    <p style="font-size: 12px; color: #999;">单选正确</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-single">-</p>
-                  </div>
-                  <div>
-                    <p style="font-size: 12px; color: #999;">空白</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-blank">-</p>
-                  </div>
-                  <div>
-                    <p style="font-size: 12px; color: #999;">多选</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-multi">-</p>
-                  </div>
-                  <div>
-                    <p style="font-size: 12px; color: #999;">需复核</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-ambiguous">-</p>
-                  </div>
-                  <div>
-                    <p style="font-size: 12px; color: #999;">状态</p>
-                    <p style="font-size: 16px; font-weight: 600;" id="result-status">-</p>
-                  </div>
-                </div>
-              </div>
+          </div>
+
+          <div id="page-status" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:6px;font-size:13px;"></div>
+
+          <div id="exams-list" style="display:grid;gap:12px;">
+            <div style="background:#fff;padding:14px;border:1px solid #ddd;border-radius:8px;color:#777;">加载中...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="new-exam-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;padding:24px;overflow:auto;">
+        <div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;position:relative;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">新增试卷</h3>
+            <button id="new-exam-close-btn" style="background:transparent;border:none;font-size:20px;cursor:pointer;line-height:1;">×</button>
+          </div>
+          <p style="font-size:12px;color:#666;margin:0 0 12px 0;">建立后资料不可修改（仅可删除）。</p>
+
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">试卷名称</label>
+          <input id="exam-name-input" type="text" placeholder="例如：2026年期中考数学"
+            style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px;" />
+
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">试卷范围</label>
+          <div id="scope-group" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;font-size:13px;">
+            <label><input type="radio" name="exam-scope" value="小考" checked /> 小考</label>
+            <label><input type="radio" name="exam-scope" value="期中考" /> 期中考</label>
+            <label><input type="radio" name="exam-scope" value="期初考" /> 期初考</label>
+            <label><input type="radio" name="exam-scope" value="期末考" /> 期末考</label>
+            <label><input type="radio" name="exam-scope" value="入学考" /> 入学考</label>
+            <label><input type="radio" name="exam-scope" value="自填" /> 自行填写</label>
+          </div>
+          <input id="scope-custom-input" type="text" placeholder="自填试卷范围"
+            style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px;display:none;" />
+
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">试卷题数（上限 100）</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <select id="question-count-select" style="padding:10px;border:1px solid #ddd;border-radius:6px;">
+              <option value="10">10</option><option value="20">20</option><option value="30">30</option>
+              <option value="40">40</option><option value="50">50</option><option value="60">60</option>
+              <option value="70">70</option><option value="80">80</option><option value="90">90</option>
+              <option value="100">100</option><option value="custom">自行填写</option>
+            </select>
+            <input id="question-count-custom" type="number" min="10" max="100" placeholder="输入题数"
+              style="padding:10px;border:1px solid #ddd;border-radius:6px;display:none;" />
+          </div>
+          <p id="template-hint" style="font-size:12px;color:#666;margin:0 0 12px 0;">将自动匹配版型：10~60 → T060-A4-v1；61~100 → T100-A4-v1。</p>
+
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">答案数（选项数量）</label>
+          <select id="option-count-select" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px;">
+            <option value="4">4（ABCD）</option>
+            <option value="5" selected>5（ABCDE）</option>
+          </select>
+          <p style="font-size:12px;color:#666;margin:0 0 12px 0;">标准答案请在试卷列表中点击「输入试卷答案」设置。</p>
+
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">题目上传（PDF）</label>
+          <input id="question-pdf-input" type="file" accept="application/pdf" />
+
+          <div style="margin-top:14px;display:flex;gap:10px;">
+            <button id="create-exam-btn" style="padding:10px 14px;background:#2e7d32;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">确定新增试卷</button>
+            <button id="cancel-exam-btn" style="padding:10px 14px;background:#eee;color:#333;border:none;border-radius:6px;cursor:pointer;">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="answer-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:10000;padding:24px;overflow:auto;">
+        <div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;position:relative;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h3 id="answer-modal-title" style="margin:0;">输入试卷答案</h3>
+            <button id="answer-modal-close-btn" style="background:transparent;border:none;font-size:20px;cursor:pointer;line-height:1;">×</button>
+          </div>
+          <div id="answer-modal-meta" style="font-size:12px;color:#666;margin-bottom:12px;"></div>
+          <div id="answer-modal-status" style="display:none;margin-bottom:12px;padding:8px 10px;border-radius:6px;font-size:12px;"></div>
+
+          <div id="answer-input-create-wrap">
+            <div style="display:flex;gap:12px;font-size:13px;margin-bottom:8px;">
+              <label><input type="radio" name="answer-input-mode" value="manual" checked /> 手动输入</label>
+              <label><input type="radio" name="answer-input-mode" value="image" /> 上传已填写答案纸</label>
+            </div>
+
+            <div id="answer-input-manual-wrap" style="margin-bottom:10px;">
+              <textarea id="answer-input-manual" placeholder="输入答案，逗号分隔，如：A,B,C,D..."
+                style="width:100%;height:90px;padding:10px;border:1px solid #ddd;border-radius:6px;font-family:monospace;"></textarea>
+            </div>
+            <div id="answer-input-image-wrap" style="display:none;margin-bottom:10px;">
+              <input id="answer-input-image" type="file" accept="image/*,.pdf" />
+              <p style="font-size:12px;color:#666;margin-top:6px;">请上传该试卷下载得到的专属答题纸（含专属二维码）。</p>
             </div>
           </div>
-          
-          <!-- 历史记录标签页 -->
-          <div id="results-tab" class="tab-content" style="display: none;">
-            <h2>识别历史</h2>
-            <div id="results-list" style="background: white; padding: 15px; border-radius: 6px; border: 1px solid #ddd;">
-              <p style="text-align: center; color: #999;">加载中...</p>
-            </div>
+
+          <div id="answer-correction-wrap" style="display:none;margin-bottom:10px;border:1px solid #eee;border-radius:6px;max-height:420px;overflow:auto;padding:8px;background:#fafafa;"></div>
+
+          <div style="margin-top:14px;display:flex;gap:10px;">
+            <button id="answer-save-btn" style="padding:10px 14px;background:#2e7d32;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">保存答案</button>
+            <button id="answer-cancel-btn" style="padding:10px 14px;background:#eee;color:#333;border:none;border-radius:6px;cursor:pointer;">取消</button>
           </div>
-          
-          <!-- 配额标签页 -->
-          <div id="quota-tab" class="tab-content" style="display: none;">
-            <h2>每日配额</h2>
-            <div id="quota-info" style="background: white; padding: 15px; border-radius: 6px; border: 1px solid #ddd;">
-              <p style="text-align: center; color: #999;">加载中...</p>
+        </div>
+      </div>
+
+      <div id="recognize-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:10000;padding:24px;overflow:auto;">
+        <div style="max-width:900px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;position:relative;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h3 id="recognize-modal-title" style="margin:0;">识别答题纸</h3>
+            <button id="recognize-modal-close-btn" style="background:transparent;border:none;font-size:20px;cursor:pointer;line-height:1;">×</button>
+          </div>
+          <div id="recognize-modal-meta" style="font-size:12px;color:#666;margin-bottom:12px;"></div>
+
+          <div style="margin-bottom:14px;">
+            <p style="margin:0 0 8px 0;font-weight:600;">选择答题纸</p>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="recognize-modal-file-input" type="file" accept="image/*,.pdf" />
+              <button id="recognize-modal-upload-btn" style="padding:8px 10px;background:#2e7d32;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">上传并识别</button>
             </div>
+            <p style="font-size:12px;color:#666;margin-top:6px;">请上传该试卷下载得到的专属答题纸（含专属二维码）。扫描器连续扫描的多页 PDF 会逐页识别，结果笔数与页数相同。</p>
+          </div>
+
+          <div id="recognize-modal-status" style="display:none;margin-bottom:12px;padding:8px 10px;border-radius:6px;font-size:12px;"></div>
+
+          <div style="margin-top:12px;">
+            <p style="margin:0 0 8px 0;font-weight:600;">识别结果（24小时内）</p>
+            <div id="recognize-modal-results" style="font-size:12px;color:#666;">暂无结果</div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:10px;">
+            <button id="recognize-modal-close-action-btn" style="padding:10px 14px;background:#eee;color:#333;border:none;border-radius:6px;cursor:pointer;">关闭</button>
           </div>
         </div>
       </div>
     `;
-    
+
     this.setupEventListeners();
-    await this.loadQuotaInfo();
+    await this.loadExamRecords();
+  }
+
+  async loadOrgData(orgId) {
+    if (!orgId) {
+      return null;
+    }
+    try {
+      const doc = await this.firestore.collection("orgs").doc(orgId).get();
+      return doc.exists ? doc.data() : null;
+    } catch (error) {
+      console.error("Failed to load org data:", error);
+      return null;
+    }
   }
 
   /**
-   * 设置事件监听
+   * Upload limits from settings/global (admin editable, no redeploy needed).
+   * Cached for the lifetime of the page.
    */
+  async getUploadLimits() {
+    if (this.uploadLimits) {
+      return this.uploadLimits;
+    }
+    let maxFileMB = 15;
+    try {
+      const doc = await this.firestore.collection("settings").doc("global").get();
+      const data = doc.exists ? doc.data() : {};
+      const configured = Number(data.maxFileMB);
+      if (Number.isFinite(configured) && configured > 0) {
+        maxFileMB = configured;
+      }
+    } catch (error) {
+      console.warn("Failed to load upload limits, using fallback:", error);
+    }
+    this.uploadLimits = { maxFileMB };
+    return this.uploadLimits;
+  }
+
   setupEventListeners() {
-    // 登出
-    const logoutBtn = this.container.querySelector('#teacher-logout-btn');
-    logoutBtn.addEventListener('click', () => this.handleLogout());
-    
-    // 快速操作按钮
-    this.container.querySelector('#download-sheet-btn').addEventListener('click', () => this.handleDownloadSheet());
-    this.container.querySelector('#recognize-btn').addEventListener('click', () => this.switchTab('recognize'));
-    this.container.querySelector('#view-results-btn').addEventListener('click', () => this.switchTab('results'));
-    
-    // 标签页切换
-    const tabBtns = this.container.querySelectorAll('.tab-btn');
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => this.switchTab(e.currentTarget.dataset.tab));
-    });
-    
-    // ===== M7 事件处理 =====
-    this.setupM7EventListeners();
-    // 加载已上传的答案纸信息
-    this.loadM7AnswerKey();
-    
-    // 文件选择
-    const fileDropZone = this.container.querySelector('#file-drop-zone');
-    const fileInput = this.container.querySelector('#recognize-file-input');
-    
-    fileDropZone.addEventListener('click', () => fileInput.click());
-    fileDropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      fileDropZone.style.background = '#f0f4ff';
-    });
-    fileDropZone.addEventListener('dragleave', () => {
-      fileDropZone.style.background = '';
-    });
-    fileDropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      fileDropZone.style.background = '';
-      if (e.dataTransfer.files.length > 0) {
-        fileInput.files = e.dataTransfer.files;
-        this.onFileSelected();
-      }
-    });
-    
-    fileInput.addEventListener('change', () => this.onFileSelected());
-    
-    // 识别按钮
-    this.container.querySelector('#submit-recognize-btn').addEventListener('click', () => this.handleRecognize());
-  }
+    this.container.querySelector("#teacher-logout-btn")
+      .addEventListener("click", () => this.handleLogout());
 
-  /**
-   * 文件选择处理
-   */
-  onFileSelected() {
-    const fileInput = this.container.querySelector('#recognize-file-input');
-    const btn = this.container.querySelector('#submit-recognize-btn');
-    
-    if (fileInput.files && fileInput.files.length > 0) {
-      btn.disabled = false;
-      btn.textContent = '开始识别';
-    } else {
-      btn.disabled = true;
-    }
-  }
+    this.container.querySelector("#new-exam-toggle-btn")
+      .addEventListener("click", () => this.toggleNewExamPanel(true));
 
-  /**
-   * 处理下载答题纸
-   */
-  async handleDownloadSheet() {
-    // TODO: 实现答题纸生成和下载
-    alert('答题纸生成功能将在后续版本实现');
-  }
-
-  /**
-   * 处理识别
-   */
-  async handleRecognize() {
-    // TODO: 实现识别功能
-    const statusDiv = this.container.querySelector('#recognize-status');
-    statusDiv.textContent = '识别功能即将上线';
-    statusDiv.style.background = '#e3f2fd';
-    statusDiv.style.color = '#1565c0';
-    statusDiv.style.display = 'block';
-  }
-
-  /**
-   * 加载配额信息
-   */
-  async loadQuotaInfo() {
-    try {
-      const quotaDiv = this.container.querySelector('#quota-info');
-      
-      // 从 usage 集合查询当前用户的配额
-      const usageRef = this.firestore.collection('usage')
-        .doc(this.authFlow.auth.currentUser.uid);
-      const doc = await usageRef.get();
-      
-      if (!doc.exists) {
-        quotaDiv.innerHTML = `
-          <div style="padding: 15px;">
-            <p>📊 每日配额: <strong>100 张</strong></p>
-            <p style="margin-top: 10px; font-size: 12px; color: #999;">已用: <strong>0 张</strong></p>
-            <p style="margin-top: 5px; font-size: 12px; color: #999;">剩余: <strong>100 张</strong></p>
-          </div>
-        `;
-      } else {
-        const usage = doc.data();
-        quotaDiv.innerHTML = `
-          <div style="padding: 15px;">
-            <p>📊 每日配额: <strong>${usage.dailyLimit || 100} 张</strong></p>
-            <p style="margin-top: 10px; font-size: 12px; color: #999;">已用: <strong>${usage.usedToday || 0} 张</strong></p>
-            <p style="margin-top: 5px; font-size: 12px; color: #999;">剩余: <strong>${(usage.dailyLimit || 100) - (usage.usedToday || 0)} 张</strong></p>
-          </div>
-        `;
-      }
-    } catch (error) {
-      console.error("Failed to load quota:", error);
-      this.container.querySelector('#quota-info').innerHTML = 
-        `<div style="padding: 15px; color: #c62828;">❌ 加载失败: ${error.message}</div>`;
-    }
-  }
-
-  /**
-   * 切换标签页
-   */
-  switchTab(tabName) {
-    // 隐藏所有标签页
-    const tabContents = this.container.querySelectorAll('.tab-content');
-    tabContents.forEach(tab => {
-      tab.style.display = 'none';
-    });
-    
-    // 移除所有标签页按钮的活跃状态
-    const tabBtns = this.container.querySelectorAll('.tab-btn');
-    tabBtns.forEach(btn => {
-      btn.classList.remove('active');
-    });
-    
-    // 显示选中的标签页
-    const selectedTab = this.container.querySelector(`#${tabName}-tab`);
-    if (selectedTab) {
-      selectedTab.style.display = 'block';
-    }
-    
-    // 标记选中的按钮
-    const selectedBtn = this.container.querySelector(`[data-tab="${tabName}"]`);
-    if (selectedBtn) {
-      selectedBtn.classList.add('active');
-    }
-  }
-
-  /**
-   * 设置 M7 事件监听
-   */
-  setupM7EventListeners() {
-    // M7 上传方式选择
-    const methodBtns = this.container.querySelectorAll('.m7-method-btn');
-    methodBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => this.switchM7Method(e.currentTarget.dataset.method));
-    });
-    
-    // M7 图片上传
-    const m7FileDropZone = this.container.querySelector('#m7-file-drop-zone');
-    const m7FileInput = this.container.querySelector('#m7-file-input');
-    
-    if (m7FileDropZone && m7FileInput) {
-      m7FileDropZone.addEventListener('click', () => m7FileInput.click());
-      m7FileDropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        m7FileDropZone.style.background = '#f0f4ff';
-      });
-      m7FileDropZone.addEventListener('dragleave', () => {
-        m7FileDropZone.style.background = '';
-      });
-      m7FileDropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        m7FileDropZone.style.background = '';
-        if (e.dataTransfer.files.length > 0) {
-          m7FileInput.files = e.dataTransfer.files;
-          this.onM7FileSelected();
+    this.container.querySelector("#cancel-exam-btn")
+      .addEventListener("click", () => this.toggleNewExamPanel(false));
+    this.container.querySelector("#new-exam-close-btn")
+      .addEventListener("click", () => this.toggleNewExamPanel(false));
+    this.container.querySelector("#new-exam-modal")
+      .addEventListener("click", (e) => {
+        if (e.target.id === "new-exam-modal") {
+          this.toggleNewExamPanel(false);
         }
       });
-      
-      m7FileInput.addEventListener('change', () => this.onM7FileSelected());
-    }
-    
-    // M7 上传按钮
-    const uploadImageBtn = this.container.querySelector('#m7-upload-image-btn');
-    if (uploadImageBtn) {
-      uploadImageBtn.addEventListener('click', () => this.handleM7ImageUpload());
-    }
-    
-    const uploadManualBtn = this.container.querySelector('#m7-upload-manual-btn');
-    if (uploadManualBtn) {
-      uploadManualBtn.addEventListener('click', () => this.handleM7ManualUpload());
-    }
-    
-    // M7 下载按钮
-    const downloadBtn = this.container.querySelector('#m7-download-btn');
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', () => this.handleM7Download());
-    }
-  }
 
-  /**
-   * 切换 M7 上传方式
-   */
-  switchM7Method(method) {
-    // 更新按钮状态
-    const methodBtns = this.container.querySelectorAll('.m7-method-btn');
-    methodBtns.forEach(btn => {
-      if (btn.dataset.method === method) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
+    this.container.querySelector("#question-count-select")
+      .addEventListener("change", () => this.onQuestionCountModeChange());
+
+    this.container.querySelectorAll("input[name='exam-scope']").forEach((el) => {
+      el.addEventListener("change", () => this.onScopeChanged());
     });
-    
-    // 显示/隐藏相应的方法内容
-    const imageMethod = this.container.querySelector('#m7-image-method');
-    const manualMethod = this.container.querySelector('#m7-manual-method');
-    
-    if (method === 'image') {
-      if (imageMethod) imageMethod.style.display = 'block';
-      if (manualMethod) manualMethod.style.display = 'none';
-    } else {
-      if (imageMethod) imageMethod.style.display = 'none';
-      if (manualMethod) manualMethod.style.display = 'block';
-    }
+
+    this.container.querySelector("#create-exam-btn")
+      .addEventListener("click", () => this.handleCreateExam());
+
+    this.container.querySelector("#answer-cancel-btn")
+      .addEventListener("click", () => this.toggleAnswerModal(false));
+    this.container.querySelector("#answer-modal-close-btn")
+      .addEventListener("click", () => this.toggleAnswerModal(false));
+    this.container.querySelector("#answer-modal")
+      .addEventListener("click", (e) => {
+        if (e.target.id === "answer-modal") {
+          this.toggleAnswerModal(false);
+        }
+      });
+    this.container.querySelectorAll("input[name='answer-input-mode']").forEach((el) => {
+      el.addEventListener("change", () => this.onAnswerInputModeChanged());
+    });
+    this.container.querySelector("#answer-save-btn")
+      .addEventListener("click", () => this.handleSetExamAnswerKey());
+
+    this.container.querySelector("#recognize-modal-close-btn")
+      .addEventListener("click", () => this.toggleRecognizeModal(false));
+    this.container.querySelector("#recognize-modal-close-action-btn")
+      .addEventListener("click", () => this.toggleRecognizeModal(false));
+    this.container.querySelector("#recognize-modal")
+      .addEventListener("click", (e) => {
+        if (e.target.id === "recognize-modal") {
+          this.toggleRecognizeModal(false);
+        }
+      });
+    this.container.querySelector("#recognize-modal-upload-btn")
+      .addEventListener("click", () => this.handleRecognizeExam());
   }
 
-  /**
-   * M7 文件选择处理
-   */
-  onM7FileSelected() {
-    const fileInput = this.container.querySelector('#m7-file-input');
-    const uploadBtn = this.container.querySelector('#m7-upload-image-btn');
-    
-    if (fileInput.files && fileInput.files.length > 0) {
-      uploadBtn.disabled = false;
-      uploadBtn.textContent = '上传答案图片';
-    } else {
-      uploadBtn.disabled = true;
-    }
-  }
-
-  /**
-   * 处理 M7 图片上传
-   */
-  async handleM7ImageUpload() {
-    const fileInput = this.container.querySelector('#m7-file-input');
-    const templateSelect = this.container.querySelector('#m7-template-select');
-    const statusDiv = this.container.querySelector('#m7-status');
-    const examNameInput = this.container.querySelector('#m7-exam-name-image');
-    
-    if (!fileInput.files || fileInput.files.length === 0) {
-      alert('请选择一个文件');
+  toggleNewExamPanel(show) {
+    const modal = this.container.querySelector("#new-exam-modal");
+    if (!modal) {
       return;
     }
-    
-    const file = fileInput.files[0];
-    const template = templateSelect.value;
-    const examName = (examNameInput ? examNameInput.value : '').trim();
+    modal.style.display = show ? "block" : "none";
+    document.body.style.overflow = show ? "hidden" : "";
+  }
 
-    if (!examName) {
-      alert('请输入考试名称');
+  toggleAnswerModal(show, examId = "") {
+    const modal = this.container.querySelector("#answer-modal");
+    if (!modal) {
       return;
     }
-    
-    try {
-      statusDiv.textContent = '⏳ 上传中...';
-      statusDiv.className = '';
-      statusDiv.style.background = '#e3f2fd';
-      statusDiv.style.color = '#1565c0';
-      statusDiv.style.display = 'block';
-      
-      // 读取文件为 Base64
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const imageData = e.target.result.split(',')[1];
-        
-        // 调用 M7Service 上传答案卡
-        const m7Service = window.app?.m7Service;
-        if (!m7Service) {
-          throw new Error('M7Service 未初始化');
-        }
-        
-        // 先建立考试（job），再上传标准答案
-        const examResult = await m7Service.createExam(examName, template);
-        if (!examResult.success) {
-          throw new Error(examResult.error || '建立考试失败');
-        }
-        const jobId = examResult.data.jobId;
+    modal.dataset.examId = show ? examId : "";
+    modal.dataset.mode = show ? (modal.dataset.mode || "create") : "";
+    modal.style.display = show ? "block" : "none";
+    document.body.style.overflow = show ? "hidden" : "";
+    if (!show) {
+      this.clearAnswerModalStatus();
+      this.container.querySelector("#answer-modal-title").textContent = "输入试卷答案";
+      this.container.querySelector("#answer-input-manual").value = "";
+      this.container.querySelector("#answer-input-image").value = "";
+      this.container.querySelector("#answer-input-create-wrap").style.display = "block";
+      this.container.querySelector("#answer-correction-wrap").style.display = "none";
+      this.container.querySelector("#answer-correction-wrap").innerHTML = "";
+      this.container.querySelector("input[name='answer-input-mode'][value='manual']").checked = true;
+      this.onAnswerInputModeChanged();
+    }
+  }
 
-        const result = await m7Service.uploadAnswerKeyByImage(jobId, file, template);
-        if (result && result.success === false) {
-          throw new Error(result.error || '上传失败');
-        }
-        
-        statusDiv.textContent = '✅ 答案纸上传成功！';
-        statusDiv.style.background = '#e8f5e9';
-        statusDiv.style.color = '#2e7d32';
-        
-        // 清空输入
-        fileInput.value = '';
-        this.onM7FileSelected();
-        
-        // 刷新答案纸信息
-        await this.loadM7AnswerKey();
+  onAnswerInputModeChanged() {
+    const checked = this.container.querySelector("input[name='answer-input-mode']:checked");
+    const mode = checked ? checked.value : "manual";
+    this.container.querySelector("#answer-input-manual-wrap").style.display = mode === "manual" ? "block" : "none";
+    this.container.querySelector("#answer-input-image-wrap").style.display = mode === "image" ? "block" : "none";
+  }
+
+  showAnswerModalStatus(message, type = "info") {
+    const box = this.container.querySelector("#answer-modal-status");
+    if (!box) {
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = message;
+    if (type === "success") {
+      box.style.background = "#e8f5e9";
+      box.style.color = "#2e7d32";
+    } else if (type === "error") {
+      box.style.background = "#ffebee";
+      box.style.color = "#c62828";
+    } else {
+      box.style.background = "#e3f2fd";
+      box.style.color = "#1565c0";
+    }
+  }
+
+  clearAnswerModalStatus() {
+    const box = this.container.querySelector("#answer-modal-status");
+    if (!box) {
+      return;
+    }
+    box.style.display = "none";
+    box.textContent = "";
+  }
+
+  onScopeChanged() {
+    const scope = this.getSelectedScope();
+    const custom = this.container.querySelector("#scope-custom-input");
+    custom.style.display = scope === "自填" ? "block" : "none";
+  }
+
+  onQuestionCountModeChange() {
+    const mode = this.container.querySelector("#question-count-select").value;
+    const customInput = this.container.querySelector("#question-count-custom");
+    customInput.style.display = mode === "custom" ? "block" : "none";
+  }
+
+  getSelectedScope() {
+    const checked = this.container.querySelector("input[name='exam-scope']:checked");
+    return checked ? checked.value : "";
+  }
+
+  parseQuestionCount() {
+    const selectValue = this.container.querySelector("#question-count-select").value;
+    const raw = selectValue === "custom"
+      ? this.container.querySelector("#question-count-custom").value
+      : selectValue;
+    const count = Number(raw);
+    if (!Number.isInteger(count) || count < 10 || count > 100) {
+      throw new Error("试卷题数必须是 10~100 的整数");
+    }
+    return count;
+  }
+
+  getOptionCount() {
+    return Number(this.container.querySelector("#option-count-select").value || 5);
+  }
+
+  showPageStatus(message, type = "info") {
+    const box = this.container.querySelector("#page-status");
+    box.textContent = message;
+    box.style.display = "block";
+    if (type === "success") {
+      box.style.background = "#e8f5e9";
+      box.style.color = "#2e7d32";
+    } else if (type === "error") {
+      box.style.background = "#ffebee";
+      box.style.color = "#c62828";
+    } else {
+      box.style.background = "#e3f2fd";
+      box.style.color = "#1565c0";
+    }
+  }
+
+  clearPageStatus() {
+    const box = this.container.querySelector("#page-status");
+    box.style.display = "none";
+    box.textContent = "";
+  }
+
+  async handleCreateExam() {
+    try {
+      this.showPageStatus("⏳ 正在建立试卷...", "info");
+      const m7Service = window.app?.m7Service;
+      if (!m7Service) {
+        throw new Error("M7Service 未初始化");
+      }
+
+      const examName = (this.container.querySelector("#exam-name-input").value || "").trim();
+      if (!examName) {
+        throw new Error("请输入试卷名称");
+      }
+
+      const examScope = this.getSelectedScope();
+      const scopeCustom = (this.container.querySelector("#scope-custom-input").value || "").trim();
+      if (examScope === "自填" && !scopeCustom) {
+        throw new Error("选择自填时，请输入试卷范围");
+      }
+
+      const questionCount = this.parseQuestionCount();
+      const optionCount = this.getOptionCount();
+
+      const questionPdfInput = this.container.querySelector("#question-pdf-input");
+      if (!questionPdfInput.files || questionPdfInput.files.length === 0) {
+        throw new Error("请上传题目 PDF");
+      }
+      const questionPdfFile = questionPdfInput.files[0];
+      if (questionPdfFile.type !== "application/pdf") {
+        throw new Error("题目上传仅支持 PDF");
+      }
+      const questionPdfData = await m7Service.blobToBase64(questionPdfFile);
+
+      const payload = {
+        examName,
+        examScope,
+        scopeCustom,
+        questionCount,
+        optionCount,
+        questionPdfData,
       };
-      reader.readAsDataURL(file);
-      
+
+      const result = await m7Service.createExamRecord(payload);
+      if (!result.success) {
+        throw new Error(result.error || "建立试卷失败");
+      }
+
+      this.showPageStatus("✅ 试卷建立成功，请先下载专属答题纸并在列表中输入标准答案", "success");
+      this.resetCreateExamForm();
+      this.toggleNewExamPanel(false);
+      await this.loadExamRecords();
     } catch (error) {
-      console.error("❌ M7 上传失败:", error);
-      statusDiv.textContent = `❌ 上传失败: ${error.message}`;
-      statusDiv.style.background = '#ffebee';
-      statusDiv.style.color = '#c62828';
+      console.error("Create exam failed:", error);
+      this.showPageStatus(`❌ ${error.message}`, "error");
     }
   }
 
-  /**
-   * 处理 M7 手动输入
-   */
-  async handleM7ManualUpload() {
-    const examName = this.container.querySelector('#m7-exam-name').value;
-    const templateSelect = this.container.querySelector('#m7-template-select-manual');
-    const answersInput = this.container.querySelector('#m7-answers-input').value;
-    const statusDiv = this.container.querySelector('#m7-status');
-    
-    if (!examName.trim()) {
-      alert('请输入考试名称');
-      return;
-    }
-    
-    if (!answersInput.trim()) {
-      alert('请输入标准答案');
-      return;
-    }
-    
-    try {
-      statusDiv.textContent = '⏳ 提交中...';
-      statusDiv.className = '';
-      statusDiv.style.background = '#e3f2fd';
-      statusDiv.style.color = '#1565c0';
-      statusDiv.style.display = 'block';
-      
-      // 解析答案
-      const answers = answersInput.split(',').map(a => a.trim().toUpperCase());
-      
-      // 调用 M7Service 上传答案
-      const m7Service = window.app?.m7Service;
-      if (!m7Service) {
-        throw new Error('M7Service 未初始化');
-      }
-      
-      // 先建立考试（job），再上传标准答案
-      const examResult = await m7Service.createExam(examName, templateSelect.value);
-      if (!examResult.success) {
-        throw new Error(examResult.error || '建立考试失败');
-      }
-      const jobId = examResult.data.jobId;
+  resetCreateExamForm() {
+    this.container.querySelector("#exam-name-input").value = "";
+    this.container.querySelector("#scope-custom-input").value = "";
+    this.container.querySelector("#scope-custom-input").style.display = "none";
+    this.container.querySelector("input[name='exam-scope'][value='小考']").checked = true;
+    this.container.querySelector("#question-count-select").value = "10";
+    this.container.querySelector("#question-count-custom").value = "";
+    this.container.querySelector("#question-count-custom").style.display = "none";
+    this.container.querySelector("#option-count-select").value = "5";
+    this.container.querySelector("#question-pdf-input").value = "";
+  }
 
-      const result = await m7Service.uploadAnswerKeyManually(jobId, answers, 'array');
-      if (result && result.success === false) {
-        throw new Error(result.error || '提交失败');
+  formatScope(exam) {
+    if (exam.examScope === "自填") {
+      return exam.scopeCustom || "自填";
+    }
+    return exam.examScope || "-";
+  }
+
+  formatTime(raw) {
+    try {
+      if (!raw) {
+        return "-";
       }
-      
-      statusDiv.textContent = '✅ 答案已保存！';
-      statusDiv.style.background = '#e8f5e9';
-      statusDiv.style.color = '#2e7d32';
-      
-      // 清空输入
-      this.container.querySelector('#m7-exam-name').value = '';
-      this.container.querySelector('#m7-answers-input').value = '';
-      
-      // 刷新答案纸信息
-      await this.loadM7AnswerKey();
-      
-    } catch (error) {
-      console.error("❌ M7 提交失败:", error);
-      statusDiv.textContent = `❌ 提交失败: ${error.message}`;
-      statusDiv.style.background = '#ffebee';
-      statusDiv.style.color = '#c62828';
+      if (raw.toDate) {
+        return raw.toDate().toLocaleString("zh-CN");
+      }
+      return new Date(raw).toLocaleString("zh-CN");
+    } catch (_) {
+      return "-";
     }
   }
 
-  /**
-   * 加载 M7 答案纸信息
-   */
-  async loadM7AnswerKey() {
-    try {
-      const m7Service = window.app?.m7Service;
-      if (!m7Service) {
-        console.warn("M7Service 未初始化");
-        return;
-      }
-      
-      // 获取当前用户的最新答案纸
-      const user = this.authFlow.auth.currentUser;
-      const jobsRef = this.firestore.collection('jobs')
-        .where('uid', '==', user.uid)
-        .limit(20);
-      
-      const snapshot = await jobsRef.get();
-      
-      if (snapshot.empty) {
-        const infoDiv = this.container.querySelector('#m7-answer-key-info');
-        if (infoDiv) infoDiv.style.display = 'none';
-        return;
-      }
-      
-      const sortedDocs = snapshot.docs.slice().sort((a, b) => {
-        const ta = (a.data().createdAt && a.data().createdAt.toMillis) ? a.data().createdAt.toMillis() : 0;
-        const tb = (b.data().createdAt && b.data().createdAt.toMillis) ? b.data().createdAt.toMillis() : 0;
-        return tb - ta;
+  renderExamsList(exams) {
+    this.examRecords.clear();
+    exams.forEach((exam) => this.examRecords.set(exam.examId, exam));
+    const list = this.container.querySelector("#exams-list");
+    if (!exams.length) {
+      list.innerHTML = `
+        <div style="background:#fff;padding:14px;border:1px solid #ddd;border-radius:8px;color:#777;">
+          暂无试卷，请先点击「新增试卷」。
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = exams.map((exam) => `
+      <div class="exam-card" data-exam-id="${exam.examId}" style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0 0 6px 0;">${exam.examName || "未命名试卷"}</h3>
+            <p style="margin:0;font-size:12px;color:#666;">范围：${this.formatScope(exam)} ｜ 题数：${exam.questionCount} ｜ 模板：${exam.templateId}</p>
+            <p style="margin:4px 0 0 0;font-size:12px;color:#666;">建立时间：${this.formatTime(exam.createdAt)} ｜ 选项：${Number(exam.optionCount) === 4 ? "ABCD" : "ABCDE"} ｜ 答案数：${exam.answerCount || 0}</p>
+            <p style="margin:4px 0 0 0;font-size:12px;color:${exam.hasAnswerKey ? "#2e7d32" : "#c62828"};">状态：${exam.hasAnswerKey ? "✅ 已输入标准答案" : "⚠️ 尚未输入标准答案"}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="download-exam-btn" data-exam-id="${exam.examId}" style="padding:8px 10px;border:none;border-radius:6px;background:#1565c0;color:#fff;cursor:pointer;">下载答题纸</button>
+            <button class="input-answer-btn" data-exam-id="${exam.examId}" style="padding:8px 10px;border:none;border-radius:6px;background:#ef6c00;color:#fff;cursor:pointer;">${exam.hasAnswerKey ? "修正试卷答案" : "输入试卷答案"}</button>
+            <button class="recognize-sheet-btn" data-exam-id="${exam.examId}" style="padding:8px 10px;border:none;border-radius:6px;background:#2e7d32;color:#fff;cursor:pointer;${exam.hasAnswerKey ? "" : "opacity:0.6;"}" ${exam.hasAnswerKey ? "" : "disabled"}>识别答题纸</button>
+            <button class="delete-exam-btn" data-exam-id="${exam.examId}" style="padding:8px 10px;border:none;border-radius:6px;background:#c62828;color:#fff;cursor:pointer;">删除</button>
+          </div>
+        </div>
+
+        <div class="exam-status" data-exam-id="${exam.examId}" style="display:none;margin-top:12px;padding:8px;border-radius:6px;font-size:12px;"></div>
+      </div>
+    `).join("");
+
+    list.querySelectorAll(".download-exam-btn").forEach((btn) => {
+      btn.addEventListener("click", () => this.handleDownloadExamSheet(btn.dataset.examId));
+    });
+    list.querySelectorAll(".input-answer-btn").forEach((btn) => {
+      btn.addEventListener("click", () => this.openAnswerModal(btn.dataset.examId));
+    });
+    list.querySelectorAll(".recognize-sheet-btn").forEach((btn) => {
+      btn.addEventListener("click", () => this.openRecognizeModal(btn.dataset.examId));
+    });
+    list.querySelectorAll(".delete-exam-btn").forEach((btn) => {
+      btn.addEventListener("click", () => this.handleDeleteExam(btn.dataset.examId));
+    });
+  }
+
+  openAnswerModal(examId) {
+    const exam = this.examRecords.get(examId);
+    if (!exam) {
+      this.showPageStatus("❌ 找不到试卷资料，请刷新后重试", "error");
+      return;
+    }
+    const isCorrection = Boolean(exam.hasAnswerKey);
+    const meta = this.container.querySelector("#answer-modal-meta");
+    const title = this.container.querySelector("#answer-modal-title");
+    const createWrap = this.container.querySelector("#answer-input-create-wrap");
+    const correctionWrap = this.container.querySelector("#answer-correction-wrap");
+    title.textContent = isCorrection ? "修正试卷答案" : "输入试卷答案";
+    meta.textContent = `试卷：${exam.examName} ｜ 题数：${exam.questionCount} ｜ 选项：${Number(exam.optionCount) === 4 ? "ABCD" : "ABCDE"}`;
+    createWrap.style.display = isCorrection ? "none" : "block";
+    correctionWrap.style.display = isCorrection ? "block" : "none";
+    if (isCorrection) {
+      this.renderAnswerCorrectionEditor(exam);
+    }
+    const modal = this.container.querySelector("#answer-modal");
+    modal.dataset.mode = isCorrection ? "correction" : "create";
+    this.toggleAnswerModal(true, examId);
+  }
+
+  parseAnswerInputManual() {
+    const raw = this.container.querySelector("#answer-input-manual").value || "";
+    return raw
+      .split(",")
+      .map((v) => v.trim().toUpperCase())
+      .filter((v) => v.length > 0);
+  }
+
+  getAllowedAnswerOptions(optionCount) {
+    return Number(optionCount) === 4
+      ? ["A", "B", "C", "D"]
+      : ["A", "B", "C", "D", "E"];
+  }
+
+  renderAnswerCorrectionEditor(exam) {
+    const wrap = this.container.querySelector("#answer-correction-wrap");
+    const questionCount = Number(exam.questionCount || 0);
+    const answers = Array.isArray(exam.answerList) ? exam.answerList : [];
+    const options = this.getAllowedAnswerOptions(exam.optionCount);
+
+    wrap.innerHTML = Array.from({ length: questionCount }, (_, idx) => {
+      const qNo = idx + 1;
+      const original = (answers[idx] || "").toString().trim().toUpperCase();
+      const radioName = `answer-correction-q-${idx}`;
+      const radios = options.map((choice) => `
+        <label style="margin-right:10px;">
+          <input type="radio" name="${radioName}" value="${choice}" ${choice === original ? "checked" : ""} />
+          ${choice}
+        </label>
+      `).join("");
+      return `
+        <div style="padding:8px;border-bottom:1px solid #eee;" data-question-index="${idx}" data-original-answer="${original}">
+          <div style="display:flex;align-items:center;gap:0;flex-wrap:wrap;">
+            <strong style="margin-right:48px;">第 ${qNo} 题</strong>
+            <span class="answer-correction-label" data-question-index="${idx}" style="font-size:12px;color:#2e7d32;margin-right:48px;">答案：${original || "-"}</span>
+            <div style="font-size:13px;display:flex;gap:12px;">${radios}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    for (let idx = 0; idx < questionCount; idx += 1) {
+      const radioName = `answer-correction-q-${idx}`;
+      wrap.querySelectorAll(`input[name='${radioName}']`).forEach((input) => {
+        input.addEventListener("change", () => this.updateCorrectionLabel(idx));
       });
-      const job = sortedDocs[0].data();
-      if (!job.answerKey) {
-        const infoDiv = this.container.querySelector('#m7-answer-key-info');
-        if (infoDiv) infoDiv.style.display = 'none';
-        return;
-      }
-      
-      // 显示答案纸信息
-      const infoDiv = this.container.querySelector('#m7-answer-key-info');
-      if (infoDiv) {
-        infoDiv.style.display = 'block';
-        this.container.querySelector('#m7-current-exam').textContent = 
-          job.examName || job.answerKey.examName || '未命名';
-        this.container.querySelector('#m7-current-template').textContent = 
-          job.templateId || job.template || '未知';
-        this.container.querySelector('#m7-current-time').textContent = 
-          new Date(job.answerKey.uploadedAt?.toDate?.() || job.answerKey.uploadedAt).toLocaleString('zh-CN');
-        this.container.querySelector('#m7-current-count').textContent = 
-          job.answerKey.answers?.length || '未知';
-        this.container.querySelector('#m7-current-status').textContent = 
-          job.answerKey.frozen ? '🔒 已冻结（不可修改）' : '✅ 可使用';
-      }
-      
-    } catch (error) {
-      console.error("❌ 加载 M7 答案纸信息失败:", error);
+      this.updateCorrectionLabel(idx);
     }
   }
 
-  /**
-   * 处理 M7 下载答题纸
-   */
-  async handleM7Download() {
-    // TODO: 实现答题纸下载功能
-    alert('答题纸生成和下载功能即将上线');
+  updateCorrectionLabel(index) {
+    const wrap = this.container.querySelector("#answer-correction-wrap");
+    const row = wrap.querySelector(`[data-question-index='${index}']`);
+    const label = wrap.querySelector(`.answer-correction-label[data-question-index='${index}']`);
+    if (!row || !label) {
+      return;
+    }
+    const original = (row.dataset.originalAnswer || "").toUpperCase();
+    const checked = wrap.querySelector(`input[name='answer-correction-q-${index}']:checked`);
+    const selected = checked ? checked.value : "";
+    label.textContent = `答案：${selected || "-"}`;
+    label.style.color = selected && selected === original ? "#2e7d32" : "#c62828";
   }
 
-  /**
-   * 处理登出
-   */
+  collectCorrectionAnswers(exam) {
+    const wrap = this.container.querySelector("#answer-correction-wrap");
+    const questionCount = Number(exam.questionCount || 0);
+    const allowed = this.getAllowedAnswerOptions(exam.optionCount);
+    const answers = [];
+    for (let idx = 0; idx < questionCount; idx += 1) {
+      const checked = wrap.querySelector(`input[name='answer-correction-q-${idx}']:checked`);
+      const selected = checked ? checked.value : "";
+      if (!selected) {
+        throw new Error(`第 ${idx + 1} 题尚未选择答案`);
+      }
+      if (!allowed.includes(selected)) {
+        throw new Error(`第 ${idx + 1} 题答案 ${selected} 不合法`);
+      }
+      answers.push(selected);
+    }
+    return answers;
+  }
+
+  async handleSetExamAnswerKey() {
+    const modal = this.container.querySelector("#answer-modal");
+    const examId = modal?.dataset?.examId;
+    const exam = this.examRecords.get(examId);
+    if (!examId || !exam) {
+      this.showPageStatus("❌ 试卷资料不存在，请刷新页面重试", "error");
+      return;
+    }
+    const m7Service = window.app?.m7Service;
+    if (!m7Service) {
+      this.showPageStatus("❌ M7Service 未初始化", "error");
+      return;
+    }
+
+    try {
+      const mode = modal.dataset.mode || "create";
+      const payload = { examId };
+      if (mode === "correction") {
+        payload.answerMode = "manual";
+        payload.allowUpdate = true;
+        payload.answers = this.collectCorrectionAnswers(exam);
+      } else {
+        const checked = this.container.querySelector("input[name='answer-input-mode']:checked");
+        const inputMode = checked ? checked.value : "manual";
+        payload.answerMode = inputMode;
+        if (inputMode === "manual") {
+          const answers = this.parseAnswerInputManual();
+          if (answers.length !== Number(exam.questionCount)) {
+            throw new Error(`答案题数 (${answers.length}) 与试卷题数 (${exam.questionCount}) 不一致`);
+          }
+          const allowed = this.getAllowedAnswerOptions(exam.optionCount);
+          const invalid = answers.find((a) => !allowed.includes(a));
+          if (invalid) {
+            throw new Error(`答案 ${invalid} 不合法；此试卷选项为 ${allowed.join("")}`);
+          }
+          payload.answers = answers;
+        } else {
+          const fileInput = this.container.querySelector("#answer-input-image");
+          if (!fileInput.files || fileInput.files.length === 0) {
+            throw new Error("请选择已填写标准答案的专属答题纸");
+          }
+          payload.answerImageBlob = fileInput.files[0];
+        }
+      }
+
+      this.showAnswerModalStatus(mode === "correction" ? "⏳ 正在修正试卷答案..." : "⏳ 正在保存试卷答案...", "info");
+      const result = await m7Service.setExamAnswerKey(payload);
+      if (!result.success) {
+        throw new Error(result.error || "保存答案失败");
+      }
+
+      this.showAnswerModalStatus(mode === "correction" ? "✅ 试卷答案修正成功" : "✅ 试卷答案保存成功", "success");
+      this.toggleAnswerModal(false);
+      this.showPageStatus(mode === "correction" ? "✅ 试卷答案修正成功" : "✅ 试卷答案保存成功", "success");
+      await this.loadExamRecords();
+    } catch (error) {
+      console.error("Set exam answer key failed:", error);
+      this.showAnswerModalStatus(`❌ 保存答案失败：${error.message}`, "error");
+    }
+  }
+
+  setExamStatus(examId, message, type = "info") {
+    const box = this.container.querySelector(`.exam-status[data-exam-id="${examId}"]`);
+    if (!box) {
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = message;
+    if (type === "success") {
+      box.style.background = "#e8f5e9";
+      box.style.color = "#2e7d32";
+    } else if (type === "error") {
+      box.style.background = "#ffebee";
+      box.style.color = "#c62828";
+    } else {
+      box.style.background = "#e3f2fd";
+      box.style.color = "#1565c0";
+    }
+  }
+
+  async loadExamRecords() {
+    const m7Service = window.app?.m7Service;
+    if (!m7Service) {
+      this.showPageStatus("❌ M7Service 未初始化", "error");
+      return;
+    }
+    try {
+      const result = await m7Service.listExamRecords();
+      if (!result.success) {
+        throw new Error(result.error || "加载试卷失败");
+      }
+      this.renderExamsList(result.data?.exams || []);
+    } catch (error) {
+      console.error("Load exam list failed:", error);
+      this.container.querySelector("#exams-list").innerHTML = `
+        <div style="background:#fff;padding:14px;border:1px solid #ddd;border-radius:8px;color:#c62828;">
+          加载失败：${error.message}
+        </div>
+      `;
+    }
+  }
+
+  async handleDeleteExam(examId) {
+    if (!confirm("确认删除此试卷？删除后无法恢复。")) {
+      return;
+    }
+    const m7Service = window.app?.m7Service;
+    try {
+      const result = await m7Service.deleteExamRecord(examId);
+      if (!result.success) {
+        throw new Error(result.error || "删除失败");
+      }
+      this.showPageStatus("✅ 试卷已删除", "success");
+      await this.loadExamRecords();
+    } catch (error) {
+      console.error("Delete exam failed:", error);
+      this.showPageStatus(`❌ 删除失败：${error.message}`, "error");
+    }
+  }
+
+  toggleRecognizeModal(show, examId = "") {
+    const modal = this.container.querySelector("#recognize-modal");
+    if (!modal) {
+      return;
+    }
+    modal.dataset.examId = show ? examId : "";
+    modal.style.display = show ? "block" : "none";
+    document.body.style.overflow = show ? "hidden" : "";
+    if (!show) {
+      this.clearRecognizeModalStatus();
+      this.container.querySelector("#recognize-modal-file-input").value = "";
+    }
+  }
+
+  openRecognizeModal(examId) {
+    const exam = this.examRecords.get(examId);
+    if (!exam) {
+      this.showPageStatus("❌ 找不到试卷资料，请刷新后重试", "error");
+      return;
+    }
+    if (!exam.hasAnswerKey) {
+      this.showPageStatus("❌ 请先为此试卷输入标准答案", "error");
+      return;
+    }
+    const meta = this.container.querySelector("#recognize-modal-meta");
+    meta.textContent = `试卷：${exam.examName} ｜ 题数：${exam.questionCount} ｜ 选项：${Number(exam.optionCount) === 4 ? "ABCD" : "ABCDE"}`;
+    this.toggleRecognizeModal(true, examId);
+    this.loadRecognizeResults(examId);
+  }
+
+  showRecognizeModalStatus(message, type = "info") {
+    const box = this.container.querySelector("#recognize-modal-status");
+    if (!box) {
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = message;
+    if (type === "success") {
+      box.style.background = "#e8f5e9";
+      box.style.color = "#2e7d32";
+    } else if (type === "error") {
+      box.style.background = "#ffebee";
+      box.style.color = "#c62828";
+    } else {
+      box.style.background = "#e3f2fd";
+      box.style.color = "#1565c0";
+    }
+  }
+
+  clearRecognizeModalStatus() {
+    const box = this.container.querySelector("#recognize-modal-status");
+    if (!box) {
+      return;
+    }
+    box.style.display = "none";
+    box.textContent = "";
+  }
+
+  async loadRecognizeResults(examId) {
+    const m7Service = window.app?.m7Service;
+    const wrap = this.container.querySelector("#recognize-modal-results");
+    if (!wrap) {
+      return;
+    }
+    wrap.innerHTML = `<div style="font-size:12px;color:#666;">加载中...</div>`;
+    try {
+      const result = await m7Service.getExamResults(examId);
+      if (!result.success) {
+        throw new Error(result.error || "读取结果失败");
+      }
+      const rows = result.data?.results || [];
+      if (!rows.length) {
+        wrap.innerHTML = `<div style="font-size:12px;color:#666;">暂无 24 小时内识别结果。</div>`;
+        return;
+      }
+
+      // Check for duplicate student IDs
+      const studentIds = rows.map(r => r.studentId);
+      const duplicates = studentIds.filter((id, idx) => studentIds.indexOf(id) !== idx);
+      let warningHtml = "";
+      if (duplicates.length > 0) {
+        const uniqueDuplicates = [...new Set(duplicates)];
+        warningHtml = `<div style="background:#fff3cd;color:#856404;border:1px solid #ffc107;border-radius:6px;padding:8px;margin-bottom:12px;font-size:12px;">⚠️ 警示：学号 ${uniqueDuplicates.join(", ")} 出现重覆。</div>`;
+      }
+
+      const summaryHtml = `<div style="font-size:12px;color:#666;margin-bottom:8px;">共 ${rows.length} 笔识别结果。</div>`;
+
+      wrap.innerHTML = summaryHtml + warningHtml + `
+        <div style="border:1px solid #eee;border-radius:6px;overflow:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="background:#fafafa;">
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">页序</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">学号</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">正确</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">错误</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">空白</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">分数</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">识别时间</th>
+                <th style="padding:8px;border-bottom:1px solid #eee;text-align:left;">到期时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((row) => `
+                <tr>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.pageIndex != null ? Number(row.pageIndex) + 1 : "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.studentId || "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.correctCount ?? "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.wrongCount ?? "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.blankCount ?? "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${row.score ?? "-"}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${this.formatTime(row.createdAt)}</td>
+                  <td style="padding:8px;border-bottom:1px solid #f2f2f2;">${this.formatTime(row.expiresAt)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (error) {
+      console.error("Load recognize results failed:", error);
+      wrap.innerHTML = `<div style="font-size:12px;color:#c62828;">读取失败：${error.message}</div>`;
+    }
+  }
+
+  async handleRecognizeExam() {
+    const modal = this.container.querySelector("#recognize-modal");
+    const examId = modal?.dataset?.examId;
+    if (!examId) {
+      return;
+    }
+    const m7Service = window.app?.m7Service;
+    const input = this.container.querySelector("#recognize-modal-file-input");
+    if (!input || !input.files || input.files.length === 0) {
+      this.showRecognizeModalStatus("❌ 请先选择要上传的学生答题纸", "error");
+      return;
+    }
+    const file = input.files[0];
+    const limits = await this.getUploadLimits();
+    const sizeMB = file.size / (1024 * 1024);
+    if (sizeMB > limits.maxFileMB) {
+      this.showRecognizeModalStatus(
+        `❌ 档案大小 ${sizeMB.toFixed(1)} MB 超过上限 ${limits.maxFileMB} MB，请先拆分成较小的档案（上限可由管理者调整）`,
+        "error",
+      );
+      return;
+    }
+    try {
+      this.showRecognizeModalStatus("⏳ 识别中...（多页 PDF 会逐页处理）", "info");
+      const result = await m7Service.recognizeExamSheet(examId, file);
+      if (!result.success) {
+        throw new Error(result.error || "识别失败");
+      }
+      const data = result.data || {};
+      const pageCount = Number(data.pageCount ?? (data.results ? data.results.length : 1));
+      const recognizedCount = Number(
+        data.recognizedCount ?? (data.results ? data.results.length : 1),
+      );
+      const failures = Array.isArray(data.failures) ? data.failures : [];
+      let message = `✅ 识别完成：共 ${pageCount} 页，成功 ${recognizedCount} 页`;
+      if (failures.length) {
+        const pages = failures
+          .map((f) => `第 ${Number(f.pageIndex) + 1} 页`)
+          .join("、");
+        message += `，失败 ${failures.length} 页（${pages}）`;
+      }
+      this.showRecognizeModalStatus(message, failures.length ? "info" : "success");
+      input.value = "";
+      await this.loadRecognizeResults(examId);
+    } catch (error) {
+      console.error("Recognize exam sheet failed:", error);
+      this.showRecognizeModalStatus(`❌ 识别失败：${error.message}`, "error");
+    }
+  }
+
+  async handleDownloadExamSheet(examId) {
+    const m7Service = window.app?.m7Service;
+    try {
+      this.showPageStatus("⏳ 正在生成答题纸...", "info");
+      const result = await m7Service.downloadExamSheetPdf(examId);
+      if (!result.success) {
+        throw new Error(result.error || "下载失败");
+      }
+      const b64 = result.data?.pdfBase64;
+      if (!b64) {
+        throw new Error("服务端未返回 PDF");
+      }
+
+      const byteChars = atob(b64);
+      const byteNums = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i += 1) {
+        byteNums[i] = byteChars.charCodeAt(i);
+      }
+      const pdfBlob = new Blob([new Uint8Array(byteNums)], { type: "application/pdf" });
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.data?.fileName || "exam-sheet.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      this.showPageStatus("✅ 答题纸已下载", "success");
+    } catch (error) {
+      console.error("Download exam sheet failed:", error);
+      this.showPageStatus(`❌ 下载失败：${error.message}`, "error");
+    }
+  }
+
   async handleLogout() {
     try {
       await this.authFlow.logout();
     } catch (error) {
       console.error("❌ Logout failed:", error);
-      alert("登出失败: " + error.message);
+      alert(`登出失败: ${error.message}`);
     }
   }
 }

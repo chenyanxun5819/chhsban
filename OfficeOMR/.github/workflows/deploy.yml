@@ -31,19 +31,65 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest "pdfplumber>=0.11,<0.11.11"
+          python -m pip install -r functions/requirements.txt
+          python -m pip install -e ./core -e ./sheetgen
+
+      - name: Test core and sheetgen on Python 3.11
+        run: python -m pytest core/tests sheetgen/tests -q
+
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
       - name: Write service account key
         shell: pwsh
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
-          if ([string]::IsNullOrWhiteSpace("${{ secrets.FIREBASE_SERVICE_ACCOUNT }}")) {
+          if ([string]::IsNullOrWhiteSpace($env:SA_JSON)) {
             throw "Missing secret: FIREBASE_SERVICE_ACCOUNT"
           }
 
           $saPath = Join-Path $env:RUNNER_TEMP "gcp-sa.json"
-          Set-Content -Path $saPath -Value '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' -Encoding utf8
+          Set-Content -Path $saPath -Value $env:SA_JSON -Encoding utf8
           "GOOGLE_APPLICATION_CREDENTIALS=$saPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Deploy to Firebase
-        run: firebase deploy --project "$FIREBASE_PROJECT_ID" --only hosting,functions,firestore:rules,storage
+      - name: Sync core package into functions
+        shell: pwsh
+        run: ./scripts/sync_core.ps1
+
+      - name: Create functions virtualenv
+        working-directory: functions
+        run: |
+          python -m venv venv
+          ./venv/bin/pip install --upgrade pip
+          ./venv/bin/pip install -r requirements.txt
+
+      - name: Deploy hosting
+        run: firebase deploy --project "$FIREBASE_PROJECT_ID" --only hosting
+
+      - name: Deploy functions and rules
+        run: firebase deploy --project "$FIREBASE_PROJECT_ID" --only functions,firestore:rules,storage
+
+      - name: Ensure callables are publicly invokable (Cloud Run IAM safety net)
+        # Primary fix lives in the code: the callables declare invoker="public",
+        # which makes firebase-tools re-apply allUsers/run.invoker on *updates*
+        # too. This step is a redundant safety net (see
+        # scripts/grant_public_invoker.ps1) for firebase-tools regressions that
+        # skip the invoker on update. It is non-fatal so it can never block a
+        # deploy; it needs roles/run.setIamPolicy on the deployer service account.
+        continue-on-error: true
+        run: |
+          gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS"
+          services=$(gcloud run services list \
+            --project "$FIREBASE_PROJECT_ID" --region us-central1 \
+            --format="value(metadata.name)")
+          for svc in $services; do
+            echo "Ensuring allUsers/roles/run.invoker on $svc"
+            gcloud run services add-iam-policy-binding "$svc" \
+              --project "$FIREBASE_PROJECT_ID" --region us-central1 \
+              --member=allUsers --role=roles/run.invoker --quiet || true
+          done

@@ -104,27 +104,34 @@ def score_bubbles(warped: np.ndarray,
             cx_mm = bubble_layout.cx
             cy_mm = bubble_layout.cy
             r_mm = bubble_layout.r
+            bw_mm = bubble_layout.w or 2 * r_mm
+            bh_mm = bubble_layout.h or 2 * r_mm
             
             # Convert to pixels
             cx_px = cx_mm * mm_to_px
             cy_px = cy_mm * mm_to_px
-            r_px = r_mm * mm_to_px
-            inner_r_px = r_px * inner_ratio
             
-            # Extract circular region
+            # Extract capsule interior with a 0.4 mm inset on every side.
             cx_int = int(round(cx_px))
             cy_int = int(round(cy_px))
-            inner_r_int = int(round(inner_r_px))
-            
-            # Create circular mask
-            y, x = np.ogrid[-inner_r_int:inner_r_int+1, -inner_r_int:inner_r_int+1]
-            mask = x**2 + y**2 <= inner_r_int**2
+            inset_mm = 0.4
+            inner_w_mm = max(0.1, bw_mm - 2 * inset_mm)
+            inner_h_mm = max(0.1, bh_mm - 2 * inset_mm)
+            inner_radius_mm = max(0.1, min(inner_w_mm, inner_h_mm) / 2)
+            inner_half_w_px = int(round(inner_w_mm * mm_to_px / 2))
+            inner_half_h_px = int(round(inner_h_mm * mm_to_px / 2))
+            radius_px = int(round(inner_radius_mm * mm_to_px))
+
+            y, x = np.ogrid[-inner_half_h_px:inner_half_h_px+1, -inner_half_w_px:inner_half_w_px+1]
+            center_extent = max(0, inner_half_w_px - radius_px)
+            dx = np.maximum(np.abs(x) - center_extent, 0)
+            mask = dx**2 + y**2 <= radius_px**2
             
             # Extract region from warped image
-            y_start = max(0, cy_int - inner_r_int)
-            y_end = min(warped.shape[0], cy_int + inner_r_int + 1)
-            x_start = max(0, cx_int - inner_r_int)
-            x_end = min(warped.shape[1], cx_int + inner_r_int + 1)
+            y_start = max(0, cy_int - inner_half_h_px)
+            y_end = min(warped.shape[0], cy_int + inner_half_h_px + 1)
+            x_start = max(0, cx_int - inner_half_w_px)
+            x_end = min(warped.shape[1], cx_int + inner_half_w_px + 1)
             
             roi = warped[y_start:y_end, x_start:x_end]
             

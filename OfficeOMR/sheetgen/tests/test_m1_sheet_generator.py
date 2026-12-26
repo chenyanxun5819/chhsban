@@ -17,14 +17,16 @@ from sheetgen.builder import build_sheet, generate_pdf, generate_preview_png
 class TestLayoutConstraints:
     """测试硬性约束检查"""
     
-    def test_bubble_diameter_constraint(self):
-        """气泡直径 ≥ 3.8 mm"""
+    def test_capsule_answer_bubble_width_height(self):
+        """答案胶囊统一为 4.4 × 2.5 mm"""
         layout = TemplatePresets.T100_A4_v1(id_digits=5, option_count=5)
         
         for q in layout.questions:
             for bubble in q.bubbles:
-                diameter = bubble.r * 2
-                assert diameter >= 3.8, f"题 {q.q} 气泡直径 {diameter:.2f} < 3.8"
+                assert bubble.w == 4.4
+                assert bubble.h == 2.5
+                assert bubble.shape == "capsule"
+                assert bubble.corner_radius == 1.25
     
     def test_option_spacing_constraint(self):
         """同一行相邻选项圆心距 ≥ 6 mm"""
@@ -62,6 +64,32 @@ class TestLayoutConstraints:
 
 class TestTemplateVariants:
     """测试两种版型"""
+
+    def test_answer_bubble_dimensions_and_fixed_centers(self):
+        """答案胶囊保持中心和列距，统一尺寸为 4.4 × 2.5 mm"""
+        layout100 = TemplatePresets.T100_A4_v1(id_digits=5, option_count=5)
+        layout60 = TemplatePresets.T060_A4_v1(id_digits=5, option_count=5)
+
+        for layout in (layout100, layout60):
+            for q in layout.questions:
+                for bubble in q.bubbles:
+                    assert bubble.w == 4.4
+                    assert bubble.h == 2.5
+                    assert bubble.shape == "capsule"
+                    assert bubble.corner_radius == 1.25
+                    assert bubble.cy == layout.questions[q.q - 1].bubbles[0].cy
+
+        row_dists100 = [
+            layout100.questions[i].bubbles[0].cy - layout100.questions[i - 1].bubbles[0].cy
+            for i in range(1, 25)
+        ]
+        assert all(abs(dist - 7.56) < 0.01 for dist in row_dists100)
+
+        row_dists60 = [
+            layout60.questions[i].bubbles[0].cy - layout60.questions[i - 1].bubbles[0].cy
+            for i in range(1, 20)
+        ]
+        assert all(abs(dist - 9.45) < 0.01 for dist in row_dists60)
     
     def test_t100_template_basic(self):
         """T100-A4-v1 基本结构"""

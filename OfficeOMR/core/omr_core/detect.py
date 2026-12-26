@@ -178,3 +178,111 @@ def detect_orientation_and_rotation(gray: np.ndarray, layout_orientation_mark) -
             skew_deg = float(np.median(horizontal_angles))
     
     return rotated_180, skew_deg
+
+
+def detect_and_decode_qrcode(gray: np.ndarray) -> str | None:
+    """
+    Detect and decode QR code in the image.
+    
+    QR code content format: "TEMPLATE_ID;d=ID_DIGITS;o=OPTION_COUNT"
+    Example: "T100-A4-v1;d=5;o=5"
+    
+    Args:
+        gray: Input grayscale image
+        
+    Returns:
+        QR code content string (e.g. "T100-A4-v1;d=5;o=5") or None if not found
+        
+    Raises:
+        No exception; returns None if QR detection fails
+    """
+    try:
+        # OpenCV 4.7+ has QRCodeDetector
+        qr_detector = cv2.QRCodeDetector()
+        
+        # Decode QR code
+        retval, decoded_info, points, straight_qrcode = qr_detector.detectAndDecodeMulti(gray)
+        
+        if retval and len(decoded_info) > 0:
+            # Return first QR code found
+            qr_content = decoded_info[0].strip()
+            if qr_content:
+                logger.info(f"QR code detected: {qr_content}")
+                return qr_content
+            
+    except AttributeError:
+        # Fallback for older OpenCV versions (< 4.7)
+        try:
+            qr_detector = cv2.QRCodeDetector()
+            retval, decoded_info, points = qr_detector.detectAndDecode(gray)
+            
+            if retval and decoded_info:
+                qr_content = decoded_info.strip()
+                if qr_content:
+                    logger.info(f"QR code detected: {qr_content}")
+                    return qr_content
+        except Exception as e:
+            logger.warning(f"QR detection failed (fallback): {e}")
+            return None
+    
+    except Exception as e:
+        logger.warning(f"QR code detection failed: {e}")
+        return None
+    
+    return None
+
+
+def parse_qrcode_content(qr_content: str) -> dict | None:
+    """
+    Parse QR code content into structured data.
+    
+    Expected format: "TEMPLATE_ID;d=ID_DIGITS;o=OPTION_COUNT"
+    Example input: "T100-A4-v1;d=5;o=5"
+    
+    Args:
+        qr_content: Raw QR code string
+        
+    Returns:
+        Dict with keys:
+            - template_id: str (e.g. "T100-A4-v1")
+            - id_digits: int (e.g. 5)
+            - option_count: int (e.g. 5)
+        
+        Returns None if parsing fails
+    """
+    if not qr_content:
+        return None
+    
+    try:
+        parts = qr_content.split(';')
+        if len(parts) < 3:
+            logger.warning(f"Invalid QR format (expected 3+ parts, got {len(parts)}): {qr_content}")
+            return None
+        
+        template_id = parts[0].strip()
+        
+        # Parse d=ID_DIGITS
+        d_part = parts[1].strip()
+        if not d_part.startswith('d='):
+            logger.warning(f"Invalid QR format (expected 'd=', got '{d_part}'): {qr_content}")
+            return None
+        id_digits = int(d_part.split('=')[1])
+        
+        # Parse o=OPTION_COUNT
+        o_part = parts[2].strip()
+        if not o_part.startswith('o='):
+            logger.warning(f"Invalid QR format (expected 'o=', got '{o_part}'): {qr_content}")
+            return None
+        option_count = int(o_part.split('=')[1])
+        
+        logger.info(f"Parsed QR: template_id={template_id}, id_digits={id_digits}, option_count={option_count}")
+        
+        return {
+            'template_id': template_id,
+            'id_digits': id_digits,
+            'option_count': option_count
+        }
+    
+    except (ValueError, IndexError) as e:
+        logger.warning(f"QR parsing error: {e} (content: {qr_content})")
+        return None

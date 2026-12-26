@@ -1,5 +1,482 @@
 # DECISIONS
 
+## 2026-12-11 - D056: T060/T100 答案格改为胶囊形
+
+- **确认日期**：2026-12-11
+- **变更范围**：T060-A4-v1 与 T100-A4-v1 的答案涂黑格统一改为胶囊形。
+- **尺寸**：格宽 4.4 mm，格高 2.5 mm，左右半圆圆角半径 1.25 mm。
+- **坐标不变**：每格中心 `cx/cy`、欄距、列距保持原值；题号、回印圆圈位置不变。
+- **未改动**：学号格、回印圆圈、四角定位方块、QR code、姓名／班级／学号栏、分数框。
+- **PDF 实量**：T060 300 个答案胶囊、T100 500 个答案胶囊，向量曲线外框均量得 4.4 × 2.5 mm。
+- **辨识取样**：取胶囊内区四边内缩 0.4 mm，外框不进入取样。
+- **门槛校准**：合成 PDF 胶囊内区空白最高分数 0.017，完全填涂最低分数 1.0。
+  - `t_blank`：0.15 → 0.10
+  - `t_mark`：保持 0.30
+  - `t_other`：0.25 → 0.20
+- **相依同步**：`sheetgen/layout.py`、`sheetgen/builder.py`、`core/omr_core/score.py`、合成标记绘制、layout JSON 与 `functions/` 副本同步。
+
+## 2026-12-11 - D055: T060/T100 答案涂黑格高度统一
+
+- **确认日期**：2026-12-11
+- **变更范围**：仅调整 T060-A4-v1 与 T100-A4-v1 的答案涂黑格尺寸与辨识取样区域。
+- **旧值**：
+  - T100：格宽 4.6 mm，格高 2.8 mm，格内等面积半径 2.025 mm，列距 7.56 mm。
+  - T060：格宽 5.0 mm，格高 3.0 mm，格内等面积半径 2.185 mm，列距 9.45 mm。
+- **新值**：
+  - T100：格宽 4.6 mm，格高 3.0 mm，格内等面积半径按 4.6×3.0 mm 更新为 2.096 mm，列距保持 7.56 mm。
+  - T060：格宽 5.0 mm，格高 3.0 mm，格内等面积半径保持 2.185 mm，列距保持 9.45 mm。
+- **决策原因**：用户确认高于最小限制时统一采用 3 mm 下限；T060 原本已是 3 mm，保持不变；T100 的高度从 2.8 mm 调整为 3.0 mm，以满足最小高度限制。
+- **垂直中心**：每题的 `bubbles[].cy` 与回印格中心保持不变；题号与回印圆继续使用原中心。
+- **文字**：格内浅灰 A-E 字母采用 4.5 pt 并保持水平置中；必要时仍在格内完整显示。
+- **相依同步**：版面生成器、layout.json、core 辨识取样、Functions 副本与回印位置必须同步。
+
+## 2026-11-25 — D040: M9 第 6 项 Layout 中是否需补充 qrcode 鍵
+
+### D040: QR 码坐标与 layout.json 鍵的评估决策
+
+**背景**: M9 第 6 项要求"确保 layout.json 含回印格与分数框座标；补充 qrcode 鍵"。上一轮回报中引用了 D040，但未明确说明其来龙去脉。
+
+**现状分析**:
+1. **QR 码生成**: `downloadExamSheetPdf()` 调用 `build_exam_qr_payload()`，实际生成 `OEX1|examId={examId}|uid={uid}|template={template}|opt={optionCount}|q={questionCount}`；`generate_pdf()` 将传入的 `qr_data` 原样交给 `_generate_qrcode_image()`。
+2. **QR 码识别**: `decode_qr_payload_from_image()` 取得整页 QR 字符串，`parse_exam_qr_payload()` 只解析 OEX1 的 `key=value|…` 格式。**不依赖 layout 坐标**。
+3. **计划书要求**: PLAN_PHASE2.md §4 M9 第 6 项明确说：「确保 layout.json 含回印格与分数框座标」；**未提及 qrcode 鍵**。
+
+**决策**:
+- **结论**: 不需补充 `qrcode` 鍵到 layout.json
+- **原因**: QR 码识别采用图像解码（Pyzbar），不依赖坐标预设；生成端已用 `layout.qrCodeRegion` 检索坐标（若存在）
+- **验证**: D041 已确认 layout 中含有 `feedbackSlot`、`scoreBox` 等必要坐标，测试 7/7 通过
+- **Q6 状态**: ✅ 按计划书关闭（不补 qrcode 鍵）
+
+**相关文件**:
+- 计划书: `docs/PLAN_PHASE2.md` §4 M9 第 6 项
+- 实现: `sheetgen/sheetgen/layout.py::load_layout_for_exam()`
+- 测试: `sheetgen/tests/test_m9_step6_layout.py`
+
+---
+
+## 2026-11-25 — D046: M9 第 8(d) 项 — t_mark 与 t_blank 余裕量测
+
+### D046: 答案框填充分数与阈值的余裕确认
+
+- **测试内容**:
+  - 对 T060 和 T100 各 4 选项和 5 选项的"空白格"和"带字母的答案框"进行填充量测
+  - 验证 100% 填充的答案框的填充分数与 `t_mark` 阈值的关系
+  - 以及空白格（无标记）与 `t_blank` 阈值的关系
+  - 测试文件：`core/tests/test_m9_d_tmark_margin.py`
+
+- **量测结果**:
+  
+  | 情景 | 模板 | 选项数 | 平均灰度 | 计算分数 | 相关阈值 | 阈值 | 余裕 |
+  |------|------|--------|----------|---------|---------|------|------|
+  | **完全填充** | T060 | 4 选项 | 1.0 | 0.9959 | t_mark | 0.30 | 0.6959 (232.0%) |
+  | | T060 | 5 选项 | 1.0 | 0.9959 | t_mark | 0.30 | 0.6959 (232.0%) |
+  | | T100 | 4 选项 | 1.2 | 0.9952 | t_mark | 0.30 | 0.6952 (231.7%) |
+  | | T100 | 5 选项 | 1.2 | 0.9952 | t_mark | 0.30 | 0.6952 (231.7%) |
+  | **空白格** | T060 | 4 选项 | 220.4 | 0.082 | t_blank | 0.15 | 0.068 (45.3%) |
+  | | T060 | 5 选项 | 220.0 | 0.078 | t_blank | 0.15 | 0.072 (48.0%) |
+  | | T100 | 4 选项 | 215.9 | 0.102 | t_blank | 0.15 | 0.048 (32.0%) |
+  | | T100 | 5 选项 | 216.4 | 0.098 | t_blank | 0.15 | 0.052 (34.7%) |
+
+- **参数定义**:
+  - `t_mark = 0.30`: 判定"有标记/已填充"的阈值。填充分数 ≥ 0.30 认为是"标记"，< 0.30 认为是"无标记"。
+  - `t_blank = 0.15`: 判定"空白格"的阈值。空白格分数 < 0.15 认为是"无标记"，≥ 0.15 认为有意外标记（需警告）。
+
+- **结论**:
+  - **完全填充答案框**：平均填充分数约为 0.995（接近 1.0），远高于 `t_mark=0.30` 的阈值，绝对余裕约 0.695
+  - **空白格**（带字母选项）：平均分数约 0.08–0.10，远低于 `t_blank=0.15` 的阈值，余裕 **32–48%**
+  - 此双层余裕足够应对手写填充的自然变化
+  - **建议保留** `t_mark=0.30` 和 `t_blank=0.15` 不变
+
+- **测试方法**:
+  - 使用 `render_blank_sheet()` + `draw_mark(fill_ratio=1.0)` 合成标准填充的答题纸
+  - 在填充区域内采样灰度值，计算填充分数 = (255 - mean_gray) / 255
+  - 断言所有场景下 filled_score > t_mark 且 blank_score < t_blank
+
+- **相关文件**:
+  - `core/tests/test_m9_d_tmark_margin.py`（新增 4 个测试，4/4 通过）
+  - 提交：`5cc695b` M9 第 8(d) 项：t_mark 余裕量测完成（2026-11-25）
+
+- **与计划的差异**:
+  - 计划书（PLAN_PHASE2.md §4 M9 第 8 项）第 (d) 分项要求量测 t_mark 余裕
+  - 本报告完成了该量测，确认足够的安全距离
+  - **Wes 确认状态**: 待 Wes 确认 D046 的合成量测数据；已确认的网页 PDF 结果属于 D045，不是本条量测结论。
+
+---
+
+## 2026-11-25 — D045: M9 版面修复 — 未使用的栏不印表头
+
+### D045: 题数限制后的表头修正
+
+- **问题描述**:
+  - 当生成 30 题的 T060 或 90 题的 T100 PDF 时，第三栏（及以后）没有题目
+  - 但选项表头（A B C D E）仍会被印出来，造成视觉混乱
+  - 根本原因：表头绘制逻辑遍历所有题目，不受 `question_count` 限制
+
+- **版面修改**:
+  - 修改位置：`sheetgen/sheetgen/builder.py:207–230`
+  - 修改内容：表头绘制时也考虑 `question_count` 限制
+    - 若指定 `question_count=30`，表头只在前 30 题所在的栏印出
+    - 其余栏（第三栏及以后）不印表头
+  - 实现方法：
+    ```python
+    # 确定哪些栏有题目（受 question_count 限制）
+    questions_for_header = layout.questions
+    if question_count is not None:
+        questions_for_header = [q for q in layout.questions if q.q <= question_count]
+    
+    # 只在这些栏绘制表头
+    for q in questions_for_header:
+        ...
+    ```
+
+- **修复验证**:
+  - 新增单元测试（`core/tests/test_m9_pdf_structure_validation.py` commit `d365996`）
+  - 测试结果：✅ 验证通过（生成 30 题 T060，检查第三栏不印表头）
+  - 生成的 PDF 已由 Wes 从网页下载验证，确认题数、选项数、表头都正确
+
+- **与计划的差异**:
+  - 计划书（PLAN_PHASE2.md）未明确提出此问题
+  - 属于"版面清理"范畴，不影响功能
+  - **Wes 已确认**: 该修改可接受，PDF 质量正确 ✅
+
+- **相关文件**:
+  - `sheetgen/sheetgen/builder.py`（第 207–230 行修改）
+  - 提交：`cbbf095` refactor(sheetgen): D045 - 题数限制后不印表头（2026-11-25）
+
+---
+
+## 2026-11-25 — D044: M9 步骤 A - 题数接线修复 (`questionCount` 传递完整性)
+
+### D044: 题数接线修复 — 从 Firestore 到 PDF 生成
+
+- **问题描述**:
+  - Wes 建立了 30 题（`数学初二小考`，T060）与 90 题（`初三历史小考`，T100）的试卷
+  - 下载的专属卷仍印满 60 题与 100 题，题数选项未生效
+  - 根本原因：`downloadExamSheetPdf()` callable 未从 Firestore 读取 `questionCount`，直接用前端传来的值或默认值
+
+- **修复方案**:
+  1. **`downloadExamSheetPdf()`** （`functions/callables_m7.py:1465–1476`）
+     - 从 Firestore 读取 exam_data 中的 `questionCount`
+     - 传给 `generate_pdf(question_count=...)`
+     ```python
+     question_count = int(exam_data.get("questionCount") or 0)
+     pdf_bytes = generate_pdf(
+         layout=layout,
+         school_name=school_name,
+         exam_name=exam_name,
+         subject_name=subject_name,
+         qr_data=qr_data,
+         question_count=question_count if question_count > 0 else None,
+     )
+     ```
+
+  2. **`recognizeExamSheet()`** （`functions/callables_m7.py:1291–1299`）
+     - 从 exam_data 中读取 `questionCount`
+     - 传给 `recognize_sheet_image(question_count=...)`
+
+  3. **`recognizeAndGradeSheet()`** （`functions/callables_m7.py:1915–1945`）
+     - 从 Firestore 读取 `exam.questionCount`
+     - 传给 `recognize_sheet_image(question_count=...)`
+
+  4. **`generate_pdf()`** （`sheetgen/builder.py:90–110`）
+     - 新增可选参数 `question_count=None`
+     - 若指定，只印前 q 题，其余题列不绘制
+     - 若为 None，印全部题目（向后相容）
+
+  5. **版型选择保持自动化** （`pick_template_by_question_count()`）
+     - ≤60 题 → T060-A4-v1
+     - 61–100 题 → T100-A4-v1
+
+- **验证方式**:
+  - 新增 23 个回归测试（`core/tests/regression/test_m9_a_question_count_fix.py`）
+    - 参数化测试：question_count = 10, 30, 60, 90, 100 各场景
+    - 验证 PDF 大小随题数增加而增加
+    - 验证版型选择与题数一致
+    - 验证 QR 码包含 `questionCount` 信息
+  - 结果：✅ 23/23 通过
+
+- **相关文件**:
+  - `functions/callables_m7.py`（主修复位置，三个 callable）
+  - `functions/sheetgen/builder.py`（generate_pdf 参数扩展）
+  - `core/tests/regression/test_m9_a_question_count_fix.py`（新增测试）
+  - `core/tests/test_m9_question_count_wiring.py`（接线验证）
+
+- **部署状态**: `downloadexamsheetpdf-00023-dog` 与 `recognizeexamsheet-00023-luq` 于 2026-11-26 07:31:19 UTC 上线，晚于 commit `86fb3b7`，包含 D044。
+
+---
+
+## 2026-11-24 — D043: M9 第 8 項 (d)(e) 實作完成 — 空白格底色與多餘作答警告
+
+### D043(d): 空白格底色量測與 `t_mark` 阈值验证
+- **決策**:
+  - M9 第 8 項 (d) 原定由 Wes 在手填卡驗證時確認。現在提前完成量測，結果如下：
+  - **T060（4 選項）**: 空白格平均灰度 220.4，填涂分數 0.082
+  - **T100（5 選項）**: 空白格平均灰度 215.9，填涂分數 0.102
+  - 當前配置 `t_blank = 0.15`，空白格得分均遠低於此阈值
+  - **余裕分析**:
+    - T060: 0.082 vs 0.15，余裕 0.068（45%）
+    - T100: 0.102 vs 0.15，余裕 0.048（32%）
+  - **結論**: 阈值配置安全，可用於手填卡驗證。答案紙印有選項字母（淺灰色）後，底色穩定度無明顯變化。
+- **驗證方式**:
+  - 新增測試 `core/tests/test_m9_b_blank_color_measure.py`，對兩個模板進行量測
+  - 測試通過，量測結果見上述數字
+- **不需調整**: `config.default.yaml` 中的 `t_blank` 與 `t_mark` 保持現狀
+- **相關檔案**:
+  - `core/tests/test_m9_b_blank_color_measure.py`（新建測試）
+  - `core/omr_core/config.default.yaml`（無改動）
+
+### D043(e): 多餘作答警告實作 (`question_count` 參數與 `warning` 欄位)
+- **決策**:
+  - M9 第 9 項原定為「清理」；但第 8 項 (e) 多餘作答警告屬識別邏輯，提前納入 M9。
+  - 實作位置：`omr_core/pipeline.py` 與 `omr_core/schema.py`
+  - **新增 `recognize()` 參數**: `question_count: int = None`，代表試卷的預期題數
+  - **新增 `Answer.warning` 欄位**: 可選字串，取值 `'excess_answer'` 表示超過預期題數的作答
+  - **識別邏輯**:
+    - 若 `question_count` 已設定，對每道題檢查：
+      - 題號 `q > question_count` 且 `status` 為 `single|multi|ambiguous`（即學生有實際作答）→ 設 `warning='excess_answer'`
+      - 題號 `q > question_count` 但 `status='blank'`（無標記）→ 不設警告
+      - 題號 `q <= question_count` → 不設警告，不管 status 是什麼
+    - 若 `question_count=None` → 不檢查，不設警告
+  - **不影響成績**: 即便設了警告，答案狀態（status）與分數（scores）保持不變；警告僅用於前端提示
+- **驗證方式**:
+  - 新增 4 個單元測試（`core/tests/regression/test_m9_b_excess_answer.py`）：
+    - 驗證 `recognize()` 接受 `question_count` 參數
+    - 驗證 `Answer` 有可選 `warning` 欄位，預設 `None`
+    - 驗證識別結果中可包含 `warning='excess_answer'`
+    - 驗證 `question_count=None` 時不產生警告
+  - 所有測試通過（4/4）
+  - 與 M9 步驟 A 的 23 個回歸測試合計 27/27 通過
+- **呼叫方式**:
+  - Callable `recognizeAndGradeSheet`（M7）需傳入 `question_count` 參數：
+    ```python
+    result = pipeline.recognize(
+        image_bytes=pdf_bytes,
+        layout=layout,
+        question_count=exam_data['questionCount']  # 從 Firestore 讀取
+    )
+    ```
+  - 若未從 Firestore 讀取 `questionCount`，可傳 `None`（向後相容）
+- **相關檔案**:
+  - `core/omr_core/schema.py`（第 33–39 行，新增 `Answer.warning` 欄位）
+  - `core/omr_core/pipeline.py`（第 37 行新增 `question_count` 參數，第 218–243 行新增檢測邏輯）
+  - `core/tests/regression/test_m9_b_excess_answer.py`（新建測試）
+
+---
+
+## 2026-11-24 — D041–D042: M9 第 6、8 項技術實現決策
+
+### D041: M9 第 6 項 — 動態 Layout 生成與座標一致性（`load_layout_for_exam()`）
+- **決策**: 
+  - 新增 `sheetgen/sheetgen/layout.py::load_layout_for_exam(template_id, option_count, id_digits)` 函數，取代靜態 layout 文件。
+  - 答案紙產生、識別、回印三個環節一律只呼叫此函數動態產生 layout，確保座標一致。
+  - 支援 T060（60 題）與 T100（100 題）各 2 種版型（4 選項、5 選項）。
+  - Layout 包含：答題區（questions）、回印格（feedbackSlot）、分數框（scoreBox）、學號區、QR 碼區等座標。
+- **驗證方式**: 
+  - 新增 7 個單元測試（`sheetgen/tests/test_m9_step6_layout.py`），確認 T060/T100 × 4/5 選項的座標差異為 0。
+  - 測試涵蓋：回印格存在、分數框存在、座標位置、T060 與 T100 的題數邊界。
+  - 測試結果：✅ 全部通過（見執行指令與結果）。
+- **不涉及的項目**: QR 碼字段不需補充（QR 是從整頁解碼，不依賴 layout 的 `qrcode` 鍵）。
+- **相關檔案**: 
+  - `sheetgen/sheetgen/layout.py`（第 486–499 行新增函數）
+  - `sheetgen/tests/test_m9_step6_layout.py`（新建測試）
+
+### D042: M9 第 8 項 — 答案紙更新（題數限制 + 選項字母印制）
+- **決策**:
+  - (a) **題數選版型**：維持現狀，`pick_template_by_question_count`（≤60 用 T060，61–100 用 T100），所有座標不變。
+  - (b) **`question_count` 參數**：`generate_pdf` 新增可選參數 `question_count=None`，只印前 q 題，其餘題列不畫。若不指定則印全部題目（向後相容）。
+  - (c) **選項字母印制**：每個答案框內印出選項字母（A–E；4 選項則 A–D）：
+    - 顏色：淺灰色（`setFillGray(0.6)`）
+    - 字體：Helvetica 細字（5pt）
+    - 位置：居中到框內，微調 `cy - 0.3mm` 垂直居中
+    - T100 框只有 4.6 × 2.8mm，T060 為 5.0 × 3.0mm，字體大小必須很小
+  - (d) **有字母時空白格底色**：量測待進行（需 Wes 在手填卡驗證時確認，見 M9 第 5 項）
+  - (e) **多餘作答警告**：識別時第 q 題之後的列若被塗黑，顯示「多餘作答」警告，不影響成績（實作位置在識別模組 `omr_core/`，M11–M12 時做）
+- **驗證方式**:
+  - 新增 7 個單元測試（`sheetgen/tests/test_m9_step8_answer_sheet.py`），確認：
+    - `question_count` 參數正常工作
+    - 邊界條件（0、負數、超過最大題數）
+    - 選項字母印制在框內（灰色、細字）
+    - 分數框、學號框、QR 碼區保留
+  - 測試結果：✅ 全部通過（見執行指令與結果）
+- **相關檔案**:
+  - `sheetgen/sheetgen/builder.py`（第 101 行新增 `question_count` 參數，第 228–262 行新增過濾與字母印制邏輯）
+  - `sheetgen/tests/test_m9_step8_answer_sheet.py`（新建測試）
+
+---
+
+## 2026-11-23 — D039: Python Runtime 版本差異與相容性策略（M9 D018 補充）
+
+### D039: Python 3.11 vs 3.13.2 相容性評估
+- **決策**:
+  - 第一階段 Cloud Function 使用 **Python 3.11**（見 D018，2026-11-02 Wes 決定）。
+  - 本機開發環境當前為 **Python 3.13.2**（見 D001，2026-11-05 決定）。
+  - M9 建議：統一選擇一個版本作為「認證版本」（即 CI 與 Cloud Function 共用的版本）。
+- **相容性評估**:
+  - 部署环境与 CI 的目标 runtime 是 3.11；本机当前为 3.13.2。
+  - 已加入部署前 Python 3.11 pytest，实际结果由 CI 记录；在结果出现前不得宣称兼容。
+  - `docs/PYTHON_311_COMPAT.md` 只记录项目 metadata、官方规范与 PowerShell 指令。
+  - CI 首次 run `46357747470` 在收集测试时因缺少 `pdfplumber` 失败；部署步骤均被跳过，证明测试门生效。`pdfplumber` 仅用于 PDF 结构测试、许可证 MIT，下一次 CI run 前补入安装。
+  - 第二次 run `46357936147` 已执行测试，结果为 199 通过、1 失败、1 跳过；唯一失败是 Python 版本不同导致 PDF 文件大小比例从本机预期的 0.80–0.95 变为 0.68。该断言属于无效的文件大小代理，已改为直接断言 PDF 内表头字符数：完整 T060 为 12 个，仅一栏为 4 个。
+  - 第三次 run `46358358740` 在 Python 3.11.18 上通过：200 个测试通过、1 个跳过、6 个子测试通过；测试步骤之后 Hosting、Functions 与 rules 部署均成功。
+- **選項與建議**:
+  1. **選項 A：保持分離**（現狀）— 本機繼續 3.13.2，Cloud Function 保持 3.11（需 M11–M13 新增相容性測試）。
+  2. **選項 B：統一為 3.11** — 本機改為 3.11（符合生產環境，降低測試複雜度，但本地開發較落後）。
+  3. **選項 C：升級 Cloud Function** — 改為 3.12 或 3.13（最新穩定，但需評估外部依賴是否全部支援）。
+- **待 Wes 決定**:
+  1. M11–M13 是否要求 `tox.ini` 多版本測試（3.11 + 當前本機版本）？
+  2. 或維持現狀：只在本機與 CI 上跑一份測試，但明確文檔化版本配置。
+  3. 長期而言，是否考慮升級 Cloud Function 到 3.12/3.13（見 Q5）？
+- **相關檔案**: `cloud.yaml`（Cloud Function runtime）、`core/pyproject.toml`（本地 Python 要求）、`functions/requirements.txt`（依賴鎖定）。
+
+## 2026-11-23 — D033: 第二阶段范围变更（M9 范围调整）
+
+### D033: 第二阶段与第一阶段的项目冲突与新增决策
+
+**背景**: PLAN_PHASE2.md 与 PLAN.md §1.3「不做」清单中，第二阶段有新增实作的项目，同时有与第一阶段不衝突的项目。本决策统一记录这两类差异。
+
+#### (1) 新增实作的项目（原属"不做"）：
+  1. ✅ 重複扫描防护（M10）— 计划书新增
+  2. ✅ 回印版 PDF 生成（M12）— 计划书新增
+  3. ✅ 答对/答错题数统计（M11）— 计划书新增
+  4. ✅ 题目分析报告（M13）— 计划书新增
+
+#### (2) 确认仍保留为"不做"的项目：
+  - 手写辨识、乱序试卷、学生名冊、多老师合併统计
+
+#### (3) 删除的承诺（本阶段不实行）：
+  - 试卷与标准答案永久保存：不是本阶段实现范围；成绩、扫描图与临时文件按计划书 24 小时保留。现行 48 小时是实现差异，另列待 Wes 确认。
+
+**原因**: 第二阶段是第一阶段的自然延伸，使用同一套 OfficeOMR 核心；新增功能均依赖第一阶段的基础（QR、版面、识别准确度）。第一阶段不涉及统计保存，第二阶段也暂不做永久化。
+
+**相关 Q**: Q4–Q7 中各待确认项已记入 `docs/OPEN_QUESTIONS.md`
+
+---
+
+## 2026-11-19 — D050–D054: M10 数据模型与重複防護决策
+
+### D050: 文档 ID 改为 `{examId}_{studentId}` 格式
+- **决策**: `examResults` 集合的文档 ID 从随机 UUID 改为 `{examId}_{studentId}` 格式。
+- **原因**:
+  - 实现一对一映射，同一学号/试卷组合只有一个成绩文档，防止并行重复。
+  - Firestore 事务性 `set()` 自动序列化并发请求，后到达的请求会读到前者的结果。
+  - 便于上报（成绩的唯一键 = `examId + studentId`）、索引与查询。
+- **约束**: `examId` 和 `studentId` 中不得包含下划线 `_`；若 `studentId` 为空（needs_id 状态），使用临时随机 ID，待老师补充后需要重新存储。
+
+### D051: QR 编码升级与当前实现差异
+- **计划目标**: M10 改为 OEX2（保留 `key=value`、以 `|` 分隔、移除 `uid`）；遇到旧 OEX1 时提示重新下载。
+- **当前生产路径**:
+  - `build_exam_qr_payload()` 生成 `OEX1|examId={examId}|uid={uid}|template={template}|opt={optionCount}|q={questionCount}`。
+  - `generate_pdf()` 将此字符串原样传给 `_generate_qrcode_image()`。
+  - `parse_exam_qr_payload()` 只接受 OEX1。
+- **额外现况**: `callables_m10.py::parseQRPayload()` 另行支持 `v:2|key=value` 与无前缀 v1，但此函数尚未接线到当前下载/识别路径。
+- **状态**: M10 差异待 Wes 决定；未经确认不得继续实现迁移。
+
+### D052: gradeStatus 状态定义与转移
+- **决策**: 四种状态 `graded` / `pending_review` / `conflict` / `needs_id`；状态在存储时确定，不在读取时计算。
+- **原因**:
+  - 保留教师的中间决定（如「暂不处理这次冲突」），便于后续复核。
+  - 简化权限检查：只有 `gradeStatus == "graded"` 时才显示答对题数与产生回印。
+- **转移规则**:
+  - 识别时：学号无效 → `needs_id`；有疑义题 → `pending_review`；正常 → `graded`。
+  - 重複检查：答案相同不写文档；答案不同 → `conflict`；后续由 M11 教师复核决定。
+
+### D053: 百分比与答错数计算规则
+- **决策**: 百分比（`correctCount / totalCount * 100%`）仅在前端显示时计算，不存储；答错数 = 总数 − 答对数（空白题算答错）。
+- **原因**: 减少存储冗余，支持配置变更时无需重新计算所有历史成绩。
+- **实现**: `omr_core/grading.py::compare_answers()` 返回 `correct_count` 和 `unanswered_count`；前端自行计算百分比。
+
+### D054: 空白题（未填）算答错
+- **决策**: 在 `compare_answers()` 计分时，空白题 = 答错题（不单独计数为「空白」，而是计入「答错」）。
+- **原因**: 符合 PLAN.md §2 节「空白题视为答错，回印时印出正确答案」的规定。
+- **示例**: 100 题中 87 题填答（其中 85 对 2 错），13 题空白 → 答对数 = 85，答错数 = 15（2+13）。
+
+---
+
+## 2026-11-17 — D032: recognize_sheet 部署脚本改为设置 STORAGE_BUCKET
+- **决策**: `scripts/deploy.ps1` 的 `--remove-env-vars=STORAGE_BUCKET` 改为
+  `--set-env-vars=STORAGE_BUCKET=officeomr-fe542.firebasestorage.app`。
+- **原因**:
+  - 线上日志实测：`Warning: Could not save files to Storage: Storage bucket name not specified...`。
+    gen2 未设 `storageBucket` 时 Admin SDK 会推导成 `<project>.appspot.com`，而本项目的 bucket
+    实际是 `<project>.firebasestorage.app`（`.appspot.com` 不存在），结果文件永远写不进去。
+  - 该写入被 try/except 包住，所以只影响「结果 JSON／原图存 Storage」，不会让请求失败
+    （这也是 M5 逐位一致验收仍能通过的原因）。
+- **影响**:
+  - 重新部署后 `jobs/{jobId}/result.json` 与 `image.png` 正常写入；`jobs/` 前缀已在生命周期规则中
+    （D031），1 天后自动清理，与 24 小时保留原则一致。
+
+## 2026-11-17 — D029: recognize_sheet 授权来源改为 allowedUsers（M6/M7 白名单）
+- **决策**:
+  - `functions/main.py` 的 `recognize_sheet` 白名单改为读 `allowedUsers/{email小写}`（`active == true` 且 `orgId` 存在）；
+  - 保留 `users/{uid}`（`approved == true` + `org_id`）作为 M5 时期的回退路径；
+  - 抽出纯函数 `resolve_access(allowed_user_data, legacy_user_data)`，便于单元测试；
+  - 每日张数上限改为读取 `settings/global.defaultDailySheetsPerUser`，并支持 `allowedUsers.dailyQuota` 个别覆盖。
+- **原因**:
+  - M6/M7 的 `claimAccess` 与「教师管理」只写 `allowedUsers/{email}`，而旧端点只认 `users/{uid}`，导致已批准教师的 token 调用云端识别一律 `403 User account not approved`，M5「云端与本机逐位相同」验收无法完成。
+  - 旧代码读取的 `settings/global.daily_limit_per_teacher` 字段不存在，实际等于写死 100，违反 PLAN 第 9.4 节「运营参数一律读取 settings/global」。
+- **影响**:
+  - 教师 token 可正常调用云端识别；配额参数改由 `settings/global` 决定，修改后无需重新部署。
+  - 新增单元测试 `functions/tests/test_m5_allowlist.py`（10 项，含停用/缺 orgId/回退优先级）。
+
+## 2026-11-17 — D030: 补回 LayoutConfig.from_dict（layout.json 反序列化）
+- **决策**: 在 `sheetgen/sheetgen/layout.py` 的 `LayoutConfig` 增加 `from_dict()` classmethod，作为识别端读取 `layout.json` 的唯一入口（未知额外键忽略）。
+- **原因**:
+  - `functions/main.py::load_layout_from_file` 与 `functions/callables_m7.py::load_layout` 都调用 `LayoutConfig.from_dict()`，但该 dataclass 只有 `to_dict()` / `to_json()`，导致云端识别在载入 layout 时直接 500：`type object 'LayoutConfig' has no attribute 'from_dict'`。
+- **影响**:
+  - 修复 M5 端点与 M7 识别的 layout 载入；`functions/tests/test_layout_loading.py` 的 roundtrip 测试恢复通过。
+  - 已比对 `functions/layouts/*.layout.json` 与 `TemplatePresets`：除未参与识别的 `qrcode` 字段外完全一致（云端与本地同源）。
+
+## 2026-11-17 — D031: Storage 生命周期规则正式生效（仅限学生数据前缀）
+- **决策**: 在 bucket `officeomr-fe542.firebasestorage.app` 套用「1 天后删除」规则，前缀为 `uploads/`、`annotated/`、`jobs/`、`temp/`；`exams/`、`papers/` 不受影响。
+- **原因**:
+  - PLAN 第 9.3 节要求仅对 `uploads/`、`annotated/` 前缀设置 1 天删除（兜底），但该 bucket 上原本没有任何规则（`lifecycle_config` 为空），M7 验收缺少证据。
+  - 确认本项目默认 bucket 是 `officeomr-fe542.firebasestorage.app`；`officeomr-fe542.appspot.com` 在本项目并不存在。
+- **实现细节**:
+  - `gcloud storage buckets update --lifecycle-file` 只接受 `{"rule": [...]}` 形式，**不接受** `gsutil lifecycle set` 的 `{"lifecycle": {"rule": [...]}}` 包装（后者会被静默忽略）。
+  - 脚本改用 `gcloud storage`，因为本机 `gsutil` 会触发交互式 re-auth 而卡住。
+- **影响**:
+  - `scripts/setup-storage-lifecycle.ps1`（套用）与 `scripts/verify_storage_lifecycle.ps1`（验证、可留档）可直接重跑。
+
+## 2026-11-17 — D028: 增加 M7 Firestore Emulator 规则自动化用例
+- **决策**:
+  - `functions/callables_m7.py` 不再硬编码 `STUDENT_DATA_RETENTION_HOURS = 24`。
+  - 改为每次写入过期时间前读取 Firestore `settings/global.studentDataRetentionHours`，读取失败时才回退默认值 24。
+  - 同时新增 `functions/tests/firestore_rules_m7.test.js` 与 `functions/tests/package.json`，使用 `@firebase/rules-unit-testing` 执行 Firestore 规则测试。
+  - 覆盖 `exams/examResults` 直连拒绝、`jobs` 仅本人且 active 教师可读、inactive 教师拒绝。
+- **原因**:
+  - PLAN 与项目规则要求运营参数从 `settings/global` 读取，修改后无需重新部署。
+  - 该参数直接影响 `jobs` 与 `examResults` 的过期时间，属于核心运营配置。
+  - `exams/examResults` 是 2026-11-16 新增数据模型，需要补齐可重复执行的规则验证证据。
+- **影响**:
+  - super_admin 在后台修改保留时长后，M7 识别与建卷流程可立即生效。
+  - Step A 的「自动化测试与 Emulator 规则验证」可直接通过 `npm run test:rules:m7` 重跑并留档。
+
+## 2026-11-16 — D025: 试卷归属校验改为专属二维码闭环
+- **决策**:
+  - 识别时不再依赖左上角卷名文字比对，改为专属二维码归属校验。
+  - 二维码载荷包含 `examId/uid/template/optionCount/questionCount`，上传标准答案与学生识别都必须匹配。
+  - 「新增试卷」只收集基础资料；标准答案输入移到试卷列表中的「输入试卷答案」对话框。
+  - 同一教师下试卷名称不可重复。
+- **原因**:
+  - OCR 识别卷名在扫描噪声下不稳定，无法形成可靠闭环。
+  - 二维码可机器校验，能直接阻断错卷上传与跨试卷识别。
+- **影响**:
+  - 试卷状态新增为 `draft/answer_ready`；未输入标准答案时禁止识别。
+  - 教师需先下载专属空白卷，再填写并上传标准答案。
+
+## 2026-11-16 — D024: 教师页改为「试卷条列化」流程（按用户需求提前）
+- **决策**:
+  - 教师端由全局入口改为「新增试卷 + 试卷条列」。
+  - 新增 `exams`（永久）与 `examResults`（24 小时）分离模型。
+  - 每张试卷内提供下载、识别、查看结果、删除。
+  - 答题纸模板按题数自动匹配：10~60 用 `T060-A4-v1`，61~100 用 `T100-A4-v1`。
+- **原因**:
+  - 使用者明确要求将识别/结果/下载收敛到试卷维度，并取消独立历史入口。
+  - 需保证「试卷资料不可编辑、仅可删除」与「学生资料 24 小时保留」并行。
+- **偏离计划**:
+  - 是。此需求相当于将原先后续阶段的试卷库模式提前落地。
+  - 已按用户当次明确指示执行。
+
 ## 2026-11-02
 - 决策：按计划从 M0 起步，先建立最小可测试脚手架。
 - 原因：仓库为空目录，需要先完成基础结构与测试入口。

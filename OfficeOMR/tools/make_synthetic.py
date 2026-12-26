@@ -80,7 +80,8 @@ def render_blank_sheet(layout: LayoutConfig, dpi: int = 300) -> np.ndarray:
 
 def draw_mark(image: np.ndarray, cx_mm: float, cy_mm: float, radius_mm: float,
               fill_ratio: float = 1.0, mark_type: str = 'fill',
-              dpi: int = 300) -> np.ndarray:
+              dpi: int = 300, width_mm: float = None,
+              height_mm: float = None, corner_radius_mm: float = None) -> np.ndarray:
     """
     Draw a mark (bubble fill) at specified location.
     
@@ -103,6 +104,14 @@ def draw_mark(image: np.ndarray, cx_mm: float, cy_mm: float, radius_mm: float,
     cx_px = int(cx_mm * mm_to_px)
     cy_px = int(cy_mm * mm_to_px)
     r_px = int(radius_mm * mm_to_px)
+    if width_mm is not None and height_mm is not None:
+        bw_px = int(width_mm * mm_to_px)
+        bh_px = int(height_mm * mm_to_px)
+        br_px = int((corner_radius_mm or height_mm / 2) * mm_to_px)
+        x0 = cx_px - bw_px // 2
+        y0 = cy_px - bh_px // 2
+        x1 = cx_px + bw_px // 2
+        y1 = cy_px + bh_px // 2
     
     # Clamp to image bounds
     h, w = image.shape
@@ -111,9 +120,17 @@ def draw_mark(image: np.ndarray, cx_mm: float, cy_mm: float, radius_mm: float,
         return image
     
     if mark_type == 'fill':
-        # Draw filled circle with varying intensity
+        # Draw filled capsule or circle with varying intensity
         intensity = int(255 * (1.0 - fill_ratio))  # 0=black (filled), 255=white (empty)
-        cv2.circle(image, (cx_px, cy_px), r_px, intensity, -1)
+        if width_mm is not None and height_mm is not None:
+            cv2.rectangle(image, (x0 + br_px, y0), (x1 - br_px, y1), intensity, -1)
+            cv2.rectangle(image, (x0, y0 + br_px), (x1, y1 - br_px), intensity, -1)
+            cv2.circle(image, (x0 + br_px, y0 + br_px), br_px, intensity, -1)
+            cv2.circle(image, (x1 - br_px, y0 + br_px), br_px, intensity, -1)
+            cv2.circle(image, (x0 + br_px, y1 - br_px), br_px, intensity, -1)
+            cv2.circle(image, (x1 - br_px, y1 - br_px), br_px, intensity, -1)
+        else:
+            cv2.circle(image, (cx_px, cy_px), r_px, intensity, -1)
     
     elif mark_type == 'cross':
         # Draw X mark
@@ -337,7 +354,16 @@ def generate_synthetic_sample(
                 fill_ratio = 1.0
             
             # Draw the mark
-            draw_mark(image, bubble.cx, bubble.cy, bubble.r, fill_ratio=fill_ratio)
+            draw_mark(
+                image,
+                bubble.cx,
+                bubble.cy,
+                bubble.r,
+                fill_ratio=fill_ratio,
+                width_mm=bubble.w,
+                height_mm=bubble.h,
+                corner_radius_mm=bubble.corner_radius,
+            )
         
         # Draw student ID marks
         for digit_idx, digit_char in enumerate(truth['student_id']):

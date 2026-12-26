@@ -1,0 +1,148 @@
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:239: job_doc = db.collection('jobs').document(job_id).get()
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:257: db.collection('jobs').document(job_id).update({
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:344: job_doc = db.collection('jobs').document(job_id).get()
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:350: db.collection('jobs').document(job_id).update({
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:407: job_doc = db.collection('jobs').document(job_id).get()
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:485: job_doc = db.collection('jobs').document(job_id).get()
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:526: db.collection('jobs').document(job_id).update({
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:534: db.collection('jobs').document(job_id).update({
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:584: expired_jobs = db.collection('jobs').where(
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:586: ).where(
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:602: db.collection('jobs').document(job_id).update({
+D:\chhsban\OfficeOMR\functions\backup\callables_m7_old_broken_version.py:612: doc_after = db.collection('jobs').document(job_id).get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:43: await allowedUsersDb.collection("allowedUsers").doc("teacher@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:51: await allowedUsersDb.collection("exams").doc("exam001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:61: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:74: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:86: db.collection("exams").doc("exam002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:97: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:108: await admin.collection("allowedUsers").doc("teacher1@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:115: await admin.collection("allowedUsers").doc("teacher2@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:122: await admin.collection("exams").doc("exam001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:127: await admin.collection("examResults").doc("exam001_S001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:151: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:163: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:171: await admin.collection("examResults").doc("exam001_S002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:190: db.collection("examResults").doc("exam001_S002").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:202: db.collection("examResults").doc("exam001_S003").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:215: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:223: await admin.collection("allowedUsers").doc("teacher1@school.com").update({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:234: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:244: await admin.collection("allowedUsers").doc("teacher@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:250: await admin.collection("exams").doc("exam002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:266: await admin.collection("examResults").doc("exam002_S100").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:281: const result = await teacher.collection("examResults").doc("exam002_S100").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:295: await admin.collection("examResults").doc("exam002_TEMP001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:302: const result = await teacher.collection("examResults").doc("exam002_TEMP001").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:314: await admin.collection("examResults").doc("exam002_S200").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:322: const result = await teacher.collection("examResults").doc("exam002_S200").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:334: await admin.collection("examResults").doc("exam002_S300").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:350: const result = await teacher.collection("examResults").doc("exam002_S300").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:362: await admin.collection("allowedUsers").doc("owner@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:368: await admin.collection("allowedUsers").doc("grader@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:375: await admin.collection("exams").doc("exam003").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:380: await admin.collection("examResults").doc("exam003_S400").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:395: ownerDb.collection("examResults").doc("exam003_S400").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:406: graderDb.collection("examResults").doc("exam003_S400").get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:87: db.collection('settings').document('global').set(settings_data)
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:101: db.collection('orgs').document('chhs').set(org_data)
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:135: db.collection('allowedUsers').document(email).set(user_data)
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:145: doc = db.collection('settings').document('global')
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:154: doc = db.collection('settings').document('global')
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:164: doc = db.collection('orgs').document('chhs').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:175: doc = db.collection('allowedUsers').document('teacher1@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:182: doc = db.collection('allowedUsers').document('teacher2@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:195: active_user = db.collection('allowedUsers').document('teacher1@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:199: inactive_user = db.collection('allowedUsers').document('teacher2@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:207: org_ref = db.collection('orgs').document('chhs')
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:216: inactive_user = db.collection('allowedUsers').document(inactive_teacher_email).get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:227: assert db.collection('settings').document('global').get().exists
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:228: assert db.collection('orgs').document('chhs').get().exists
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:229: assert db.collection('allowedUsers').document('teacher1@test.com').get().exists
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:237: teacher1_active = db.collection('allowedUsers').document('teacher1@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_firestore_rules_m6.py:238: teacher2_inactive = db.collection('allowedUsers').document('teacher2@test.com').get()
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:132: mock_db.collection("examResults").document(f"{exam_id}_{student_id}").set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:152: mock_db.collection("examResults").document(f"{exam_id}_{student_id}").set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:300: mock_db.collection("exams").document(exam_id).set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:315: mock_db.collection("exams").document(exam_id).set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:330: mock_db.collection("exams").document(exam_id).set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:361: mock_db.collection("exams").document(exam_id).set({
+D:\chhsban\OfficeOMR\functions\tests\test_m10_duplicate_prevention.py:461: existing = mock_db.collection("examResults").document(doc_id).get()
+D:\chhsban\OfficeOMR\functions\tests\test_m7_recognize_multipage.py:37: """Minimal Firestore stand-in supporting db.collection(n).document().set()."""
+D:\chhsban\OfficeOMR\functions\callables_m10.py:109: existing = db.collection("examResults").document(doc_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m10.py:185: doc_ref = db.collection("examResults").document(doc_id)
+D:\chhsban\OfficeOMR\functions\callables_m10.py:228: exam_doc = db.collection("exams").document(exam_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m6.py:189: allowed_user_ref = db.collection('allowedUsers').document(user_email)
+D:\chhsban\OfficeOMR\functions\callables_m6.py:288: org_doc = db.collection('orgs').document(org_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m6.py:304: db.collection('allowedUsers').document(email).set(allowed_user_data, merge=True)
+D:\chhsban\OfficeOMR\functions\callables_m6.py:349: allowed_user_doc = db.collection('allowedUsers').document(email).get()
+D:\chhsban\OfficeOMR\functions\callables_m6.py:358: db.collection('allowedUsers').document(email).update({
+D:\chhsban\OfficeOMR\functions\callables_m6.py:416: allowed_user_doc = db.collection('allowedUsers').document(email).get()
+D:\chhsban\OfficeOMR\functions\callables_m6.py:421: db.collection('allowedUsers').document(email).update({
+D:\chhsban\OfficeOMR\functions\callables_m6.py:481: org_doc = get_db().collection('orgs').document(org_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m6.py:488: get_db().collection('orgs').document(org_id).set(org_data, merge=True)
+D:\chhsban\OfficeOMR\functions\callables_m6.py:540: db.collection('settings').document('global').set(
+D:\chhsban\OfficeOMR\functions\callables_m6.py:547: updated_doc = db.collection('settings').document('global').get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:79: settings_doc = db.collection("settings").document("global").get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:92: settings_doc = db.collection("settings").document("global").get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:112: user_doc = db.collection("allowedUsers").document(email.lower()).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:134: usage_ref = db.collection("usage").document(today)
+D:\chhsban\OfficeOMR\functions\callables_m7.py:256: user_doc = db.collection("allowedUsers").document(email).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:294: job_doc = db.collection("jobs").document(job_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:328: exam_ref = db.collection("exams").document(exam_id)
+D:\chhsban\OfficeOMR\functions\callables_m7.py:865: result_ref = db.collection("examResults").document()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:916: org_doc = get_db().collection("orgs").document(org_id).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:932: user_exam_docs = db.collection("exams").where("uid", "==", uid).stream()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:941: exam_ref = db.collection("exams").document()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:997: docs = get_db().collection("exams").where("uid", "==", uid).stream()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1160: result_docs = db.collection("examResults").where("examId", "==", exam_id).stream()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1385: docs = db.collection("examResults").where("examId", "==", exam_id).stream()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1445: org_doc = db.collection("orgs").document(exam_data["orgId"]).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1523: job_ref = get_db().collection("jobs").document()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1651: db.collection("jobs").document(job_id).update({
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1768: db.collection("jobs").document(job_id).update({
+D:\chhsban\OfficeOMR\functions\callables_m7.py:1975: db.collection("jobs").document(job_id).update({
+D:\chhsban\OfficeOMR\functions\callables_m7.py:2114: query = db.collection("jobs").where("result.sheets", "!=", None)
+D:\chhsban\OfficeOMR\functions\callables_m7.py:2141: db.collection("jobs").document(doc.id).update({
+D:\chhsban\OfficeOMR\functions\callables_m7.py:2146: db.collection("jobs").document(doc.id).update({
+D:\chhsban\OfficeOMR\functions\callables_m7.py:2152: updated_doc = db.collection("jobs").document(doc.id).get()
+D:\chhsban\OfficeOMR\functions\callables_m7.py:2161: result_docs = db.collection("examResults").where("expiresAt", "<", now).stream()
+D:\chhsban\OfficeOMR\functions\init_data.py:108: doc_ref = db.collection('settings').document('global')
+D:\chhsban\OfficeOMR\functions\init_data.py:147: doc_ref = db.collection('users').document(uid)
+D:\chhsban\OfficeOMR\functions\init_data.py:179: doc = db.collection('settings').document('global').get()
+D:\chhsban\OfficeOMR\functions\main.py:237: legacy_doc = get_db().collection('users').document(user_id).get()
+D:\chhsban\OfficeOMR\functions\main.py:242: allowed_doc = (get_db().collection('allowedUsers')
+D:\chhsban\OfficeOMR\functions\main.py:243: .document(user_email.lower()).get())
+D:\chhsban\OfficeOMR\functions\main.py:264: settings_doc = get_db().collection('settings').document('global').get()
+D:\chhsban\OfficeOMR\functions\main.py:271: usage_doc = get_db().collection('usage').document(today_str).get()
+D:\chhsban\OfficeOMR\functions\main.py:371: get_db().collection('jobs').document(job_id).set(job_data)
+D:\chhsban\OfficeOMR\functions\main.py:395: get_db().collection('usage').document(today_str).set(
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:96: db.collection('settings').document('global').set(settings_data, merge=True)
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:129: db.collection('orgs').document('chhs').set(org_data)
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:161: db.collection('allowedUsers').document('_temp').set(temp_doc)
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:162: db.collection('allowedUsers').document('_temp').delete()
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:182: db.collection('usage').document('_temp').set(temp_doc)
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:183: db.collection('usage').document('_temp').delete()
+D:\chhsban\OfficeOMR\tools\init_m6_data.py:198: doc = db.collection('settings').document('global').get()
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:119: const snapshot = await this.firestore.collection('orgs').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:170: const doc = await this.firestore.collection('orgs').doc(docId).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:249: await this.firestore.collection('orgs').doc(docId).update(orgData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:272: await this.firestore.collection('orgs').doc(docId).delete();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:285: const snapshot = await this.firestore.collection('allowedUsers')
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:286: .where('role', '==', 'teacher').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:341: const doc = await this.firestore.collection('settings').doc('global').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:392: const teachersSnapshot = await this.firestore.collection('allowedUsers')
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:393: .where('role', '==', 'teacher').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:416: const usageDoc = await this.firestore.collection('usage').doc(usageDocId).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:539: await this.firestore.collection('orgs').doc(orgData.code).set(orgData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:587: this.firestore.collection('orgs').get().then(snapshot => {
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:626: await this.firestore.collection('allowedUsers').doc(email.toLowerCase().trim()).set(teacherData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:642: const doc = await this.firestore.collection('allowedUsers').doc(uid).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:683: const orgsSnapshot = await this.firestore.collection('orgs').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:715: await this.firestore.collection('allowedUsers').doc(uid).update(updateData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:737: await this.firestore.collection('allowedUsers').doc(uid).delete();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:763: await this.firestore.collection('settings').doc('global').update(updates);
+D:\chhsban\OfficeOMR\web\js\pages\teacher.js:186: const doc = await this.firestore.collection("orgs").doc(orgId).get();
+D:\chhsban\OfficeOMR\web\js\pages\teacher.js:204: const doc = await this.firestore.collection("settings").doc("global").get();
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:311: .collection('jobs')
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:337: .collection('jobs')

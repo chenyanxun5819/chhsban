@@ -364,6 +364,117 @@ class M7Service {
       return { success: false, error: error.message };
     }
   }
+
+  /**
+   * 新增试卷（一次性提交：题目 PDF + 标准答案）
+   */
+  async createExamRecord(payload) {
+    try {
+      const callable = this.functions.httpsCallable('createExamRecord');
+      const result = await callable(payload);
+      return result.data;
+    } catch (error) {
+      console.error('❌ createExamRecord 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 取得当前教师所有试卷
+   */
+  async listExamRecords() {
+    try {
+      const callable = this.functions.httpsCallable('listExamRecords');
+      const result = await callable({});
+      return result.data;
+    } catch (error) {
+      console.error('❌ listExamRecords 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 删除试卷（永久）
+   */
+  async deleteExamRecord(examId) {
+    try {
+      const callable = this.functions.httpsCallable('deleteExamRecord');
+      const result = await callable({ examId });
+      return result.data;
+    } catch (error) {
+      console.error('❌ deleteExamRecord 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 识别学生答题纸（支持单张图片，或扫描器连续扫描产生的多页 PDF）。
+   *
+   * 上传档案的每一页都会被逐页识别、评分并各自保存成一笔结果，
+   * 因此结果笔数会与上传档案的页数相同。
+   *
+   * @param {string} examId - 试卷 ID
+   * @param {Blob} imageBlob - 学生答题纸（图片或 PDF）
+   * @returns {Promise<Object>} {success, data:{pageCount, recognizedCount, failedCount, results[], failures[], ...}, error}
+   */
+  async recognizeExamSheet(examId, imageBlob) {
+    try {
+      const imageData = await this.blobToBase64(imageBlob);
+      const callable = this.functions.httpsCallable('recognizeExamSheet');
+      const result = await callable({ examId, imageData });
+      return result.data;
+    } catch (error) {
+      console.error('❌ recognizeExamSheet 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 查询试卷识别结果（24 小时内）
+   */
+  async getExamResults(examId) {
+    try {
+      const callable = this.functions.httpsCallable('getExamResults');
+      const result = await callable({ examId });
+      return result.data;
+    } catch (error) {
+      console.error('❌ getExamResults 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 为已建立试卷输入标准答案（手动或扫描）
+   */
+  async setExamAnswerKey(payload) {
+    try {
+      const callable = this.functions.httpsCallable('setExamAnswerKey');
+      const requestPayload = { ...payload };
+      if (requestPayload.answerImageBlob) {
+        requestPayload.answerImageData = await this.blobToBase64(requestPayload.answerImageBlob);
+        delete requestPayload.answerImageBlob;
+      }
+      const result = await callable(requestPayload);
+      return result.data;
+    } catch (error) {
+      console.error('❌ setExamAnswerKey 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 下载带试卷名称的答题纸 PDF
+   */
+  async downloadExamSheetPdf(examId) {
+    try {
+      const callable = this.functions.httpsCallable('downloadExamSheetPdf');
+      const result = await callable({ examId });
+      return result.data;
+    } catch (error) {
+      console.error('❌ downloadExamSheetPdf 失败:', error);
+      return { success: false, error: error.message };
+    }
+  }
 }
 
 // 导出服务

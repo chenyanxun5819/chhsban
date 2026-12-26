@@ -1,0 +1,712 @@
+{
+  "collections": {
+    "settings/global": {
+      "description": "Global system configuration (read by all, written only by super_admin)",
+      "fields": {
+        "defaultDailySheetsPerUser": {
+          "type": "integer",
+          "required": false,
+          "description": "Global daily page limit per teacher (can be overridden per-org or per-user)",
+          "evidence": ["tools/init_m6_data.py:76"]
+        },
+        "studentDataRetentionHours": {
+          "type": "integer",
+          "required": false,
+          "description": "Hours to retain exam results before automatic deletion (M7)",
+          "evidence": ["tools/init_m6_data.py:77", "functions/callables_m7.py:67"]
+        },
+        "maxExamsPerTeacher": {
+          "type": "integer",
+          "required": false,
+          "description": "Maximum number of exams per teacher",
+          "evidence": ["tools/init_m6_data.py:78"]
+        },
+        "maxPaperFileMB": {
+          "type": "integer",
+          "required": false,
+          "description": "Maximum size of exam question paper PDF in MB",
+          "evidence": ["tools/init_m6_data.py:79"]
+        },
+        "maxPagesPerUpload": {
+          "type": "integer",
+          "required": false,
+          "description": "Maximum pages per single upload",
+          "evidence": ["tools/init_m6_data.py:80"]
+        },
+        "maxFileMB": {
+          "type": "integer",
+          "required": false,
+          "description": "Maximum upload file size in MB",
+          "evidence": ["tools/init_m6_data.py:81"]
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Last update timestamp",
+          "evidence": ["tools/init_m6_data.py:82"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "orgs/{orgId}": {
+      "description": "Organization configuration (read by org teachers, written only by super_admin)",
+      "fields": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "Organization display name",
+          "evidence": ["tools/init_m6_data.py:87"]
+        },
+        "code": {
+          "type": "string",
+          "required": true,
+          "description": "Organization unique code (also used as document ID)",
+          "evidence": ["tools/init_m6_data.py:88"]
+        },
+        "active": {
+          "type": "boolean",
+          "required": true,
+          "description": "Whether organization is active",
+          "evidence": ["tools/init_m6_data.py:89"]
+        },
+        "studentId": {
+          "type": "object",
+          "required": false,
+          "description": "Student ID configuration for this org",
+          "evidence": ["tools/init_m6_data.py:90-94"],
+          "properties": {
+            "digits": {
+              "type": "integer",
+              "required": false,
+              "description": "Number of digits in student ID",
+              "evidence": ["tools/init_m6_data.py:91"]
+            },
+            "charset": {
+              "type": "string",
+              "required": false,
+              "description": "Character set (numeric, alphanumeric, etc.)",
+              "evidence": ["tools/init_m6_data.py:92"]
+            },
+            "prefix": {
+              "type": "string",
+              "required": false,
+              "description": "Prefix for student IDs",
+              "evidence": ["tools/init_m6_data.py:93"]
+            }
+          }
+        },
+        "optionCount": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of answer options (4 or 5)",
+          "evidence": ["tools/init_m6_data.py:95"]
+        },
+        "allowedTemplates": {
+          "type": "array",
+          "items": "string",
+          "required": false,
+          "description": "List of allowed sheet template IDs",
+          "evidence": ["tools/init_m6_data.py:96"]
+        },
+        "defaultTemplate": {
+          "type": "string",
+          "required": false,
+          "description": "Default template ID for this org",
+          "evidence": ["tools/init_m6_data.py:97"]
+        },
+        "dailySheetsPerUser": {
+          "type": "integer",
+          "required": false,
+          "description": "Per-org daily sheet limit override (null = use global default)",
+          "evidence": ["tools/init_m6_data.py:98"]
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Organization creation timestamp",
+          "evidence": ["tools/init_m6_data.py:99"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "allowedUsers/{email_lowercase}": {
+      "description": "Teacher allowlist (email-based access control, read/write by super_admin only)",
+      "fields": {
+        "email": {
+          "type": "string",
+          "required": true,
+          "description": "Teacher email address (lowercase, also used as document ID)",
+          "evidence": ["functions/callables_m6.py:294"]
+        },
+        "orgId": {
+          "type": "string",
+          "required": true,
+          "description": "Organization ID this teacher belongs to",
+          "evidence": ["functions/callables_m6.py:295"]
+        },
+        "role": {
+          "type": "string",
+          "required": true,
+          "description": "User role (currently always 'teacher' for this collection)",
+          "evidence": ["functions/callables_m6.py:296"]
+        },
+        "active": {
+          "type": "boolean",
+          "required": true,
+          "description": "Whether user is active (checked on every request via isTeacherActive())",
+          "evidence": ["functions/callables_m6.py:297", "firestore.rules:33-35"]
+        },
+        "uid": {
+          "type": "string",
+          "required": false,
+          "description": "Firebase user UID (set on first login)",
+          "evidence": ["functions/callables_m6.py:298", "functions/callables_m6.py:237"]
+        },
+        "dailySheetsOverride": {
+          "type": "integer",
+          "required": false,
+          "description": "Per-user daily sheet limit override (null = use org/global default)",
+          "evidence": ["functions/callables_m6.py:299"]
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "required": false,
+          "description": "User creation timestamp",
+          "evidence": ["functions/callables_m6.py:300"]
+        },
+        "lastLogin": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Last login timestamp (updated by claimAccess)",
+          "evidence": ["functions/callables_m6.py:238"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "exams/{examId}": {
+      "description": "Exam metadata and answer key (immutable after creation, read by creator only)",
+      "fields": {
+        "uid": {
+          "type": "string",
+          "required": true,
+          "description": "Firebase UID of exam creator",
+          "evidence": ["functions/callables_m7.py:948"]
+        },
+        "orgId": {
+          "type": "string",
+          "required": false,
+          "description": "Organization ID associated with exam",
+          "evidence": ["functions/callables_m7.py:949"]
+        },
+        "examName": {
+          "type": "string",
+          "required": true,
+          "description": "Human-readable exam name",
+          "evidence": ["functions/callables_m7.py:950"]
+        },
+        "examNameLower": {
+          "type": "string",
+          "required": false,
+          "description": "Lowercase exam name for deduplication check",
+          "evidence": ["functions/callables_m7.py:951"]
+        },
+        "examScope": {
+          "type": "string",
+          "required": false,
+          "description": "Scope of exam (e.g., 'unit1', 'midterm', 'custom')",
+          "evidence": ["functions/callables_m7.py:952"]
+        },
+        "scopeCustom": {
+          "type": "string",
+          "required": false,
+          "description": "Custom scope text when examScope='custom'",
+          "evidence": ["functions/callables_m7.py:953"]
+        },
+        "questionCount": {
+          "type": "integer",
+          "required": true,
+          "description": "Total number of questions on this exam",
+          "evidence": ["functions/callables_m7.py:954"]
+        },
+        "optionCount": {
+          "type": "integer",
+          "required": true,
+          "description": "Number of answer options (4 or 5)",
+          "evidence": ["functions/callables_m7.py:955"]
+        },
+        "idDigits": {
+          "type": "integer",
+          "required": false,
+          "description": "Expected number of digits for student ID",
+          "evidence": ["functions/callables_m7.py:956"]
+        },
+        "templateId": {
+          "type": "string",
+          "required": true,
+          "description": "Template ID used for this exam (e.g., 'T100-A4-v1')",
+          "evidence": ["functions/callables_m7.py:957"]
+        },
+        "status": {
+          "type": "string",
+          "required": true,
+          "description": "Exam status: 'draft' or 'answer_ready'",
+          "evidence": ["functions/callables_m7.py:958"]
+        },
+        "questionPaper": {
+          "type": "object",
+          "required": false,
+          "description": "Reference to uploaded question paper PDF",
+          "evidence": ["functions/callables_m7.py:959-963"],
+          "properties": {
+            "path": {
+              "type": "string",
+              "required": false,
+              "description": "Cloud Storage path to PDF",
+              "evidence": ["functions/callables_m7.py:960"]
+            },
+            "sizeBytes": {
+              "type": "integer",
+              "required": false,
+              "description": "File size in bytes",
+              "evidence": ["functions/callables_m7.py:961"]
+            },
+            "contentType": {
+              "type": "string",
+              "required": false,
+              "description": "MIME type (always 'application/pdf')",
+              "evidence": ["functions/callables_m7.py:962"]
+            }
+          }
+        },
+        "answerKey": {
+          "type": "object",
+          "required": false,
+          "description": "Standard answer key (M7, permanent after set)",
+          "evidence": ["functions/callables_m7.py:1116-1122"],
+          "properties": {
+            "answers": {
+              "type": "array",
+              "items": "string",
+              "required": false,
+              "description": "Array of answer options (e.g., ['A', 'B', 'C', ...])",
+              "evidence": ["functions/callables_m7.py:1116"]
+            },
+            "confidence": {
+              "type": "array",
+              "items": "number",
+              "required": false,
+              "description": "Confidence scores for each answer (1.0 for manual, <1.0 for scanned)",
+              "evidence": ["functions/callables_m7.py:1117"]
+            },
+            "source": {
+              "type": "string",
+              "required": false,
+              "description": "Source of answer key ('manual' or 'scanned')",
+              "evidence": ["functions/callables_m7.py:1118"]
+            },
+            "uploadedAt": {
+              "type": "timestamp",
+              "required": false,
+              "description": "When answer key was uploaded",
+              "evidence": ["functions/callables_m7.py:1119"]
+            },
+            "frozen": {
+              "type": "boolean",
+              "required": false,
+              "description": "Whether answer key is frozen (cannot be changed)",
+              "evidence": ["functions/callables_m7.py:1120"]
+            },
+            "uploadedBy": {
+              "type": "string",
+              "required": false,
+              "description": "UID of user who uploaded the answer key",
+              "evidence": ["functions/callables_m7.py:1122"]
+            }
+          }
+        },
+        "immutable": {
+          "type": "boolean",
+          "required": false,
+          "description": "Whether exam metadata is immutable after creation",
+          "evidence": ["functions/callables_m7.py:965"]
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "required": true,
+          "description": "Exam creation timestamp",
+          "evidence": ["functions/callables_m7.py:966"]
+        },
+        "lastModified": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Last modification timestamp",
+          "evidence": ["functions/callables_m7.py:967"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "examResults/{examId}_{studentId}": {
+      "description": "Individual exam results (M7+M10 combined: student answers + grading + batch tracking)",
+      "fields": {
+        "examId": {
+          "type": "string",
+          "required": true,
+          "description": "Exam ID this result belongs to",
+          "evidence": ["functions/callables_m7.py:867"]
+        },
+        "uid": {
+          "type": "string",
+          "required": false,
+          "description": "Firebase UID of exam creator (legacy M7 field)",
+          "evidence": ["functions/callables_m7.py:868"]
+        },
+        "orgId": {
+          "type": "string",
+          "required": false,
+          "description": "Organization ID",
+          "evidence": ["functions/callables_m7.py:869"]
+        },
+        "studentId": {
+          "type": "string",
+          "required": false,
+          "description": "Student ID (empty string if needs_id status)",
+          "evidence": ["functions/callables_m7.py:870", "functions/callables_m10.py:170"]
+        },
+        "pageIndex": {
+          "type": "integer",
+          "required": false,
+          "description": "Page number in multi-page upload (M7)",
+          "evidence": ["functions/callables_m7.py:871"]
+        },
+        "recognizedAnswers": {
+          "type": "array",
+          "items": "string",
+          "required": true,
+          "description": "Student's recognized answers (e.g., ['A', 'B', 'C', ...])",
+          "evidence": ["functions/callables_m7.py:872"]
+        },
+        "recognizedConfidences": {
+          "type": "array",
+          "items": "number",
+          "required": false,
+          "description": "Confidence scores for each recognized answer",
+          "evidence": ["functions/callables_m7.py:873"]
+        },
+        "correctCount": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of correct answers",
+          "evidence": ["functions/callables_m7.py:874"]
+        },
+        "wrongCount": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of wrong answers",
+          "evidence": ["functions/callables_m7.py:875"]
+        },
+        "blankCount": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of blank (unanswered) questions",
+          "evidence": ["functions/callables_m7.py:876"]
+        },
+        "score": {
+          "type": "number",
+          "required": false,
+          "description": "Calculated score",
+          "evidence": ["functions/callables_m7.py:877"]
+        },
+        "correctness": {
+          "type": "array",
+          "items": "boolean",
+          "required": false,
+          "description": "Per-question correctness (true=correct, false=wrong/blank)",
+          "evidence": ["functions/callables_m7.py:878"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "required": false,
+          "description": "UID of exam creator (M10)",
+          "evidence": ["functions/callables_m10.py:171"]
+        },
+        "gradedByUid": {
+          "type": "string",
+          "required": false,
+          "description": "UID of person who graded (M10)",
+          "evidence": ["functions/callables_m10.py:172"]
+        },
+        "batchId": {
+          "type": "string",
+          "required": false,
+          "description": "UUID of batch upload this result belongs to (M10)",
+          "evidence": ["functions/callables_m10.py:173"]
+        },
+        "batchLabel": {
+          "type": "string",
+          "required": false,
+          "description": "Human-readable batch label (e.g., class name) (M10)",
+          "evidence": ["functions/callables_m10.py:174"]
+        },
+        "scanSeq": {
+          "type": "integer",
+          "required": false,
+          "description": "Sequence number in this batch (0-indexed) (M10)",
+          "evidence": ["functions/callables_m10.py:175"]
+        },
+        "gradeStatus": {
+          "type": "string",
+          "required": false,
+          "description": "Status of this result: 'graded', 'pending_review', 'conflict', or 'needs_id' (M10)",
+          "evidence": ["functions/callables_m10.py:176"]
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "required": true,
+          "description": "Result creation timestamp",
+          "evidence": ["functions/callables_m7.py:879", "functions/callables_m10.py:177"]
+        },
+        "expiresAt": {
+          "type": "timestamp",
+          "required": true,
+          "description": "Automatic cleanup expiry time (based on studentDataRetentionHours)",
+          "evidence": ["functions/callables_m7.py:880", "functions/callables_m10.py:178"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "jobs/{jobId}": {
+      "description": "Job records for exam creation workflow (M5 legacy, retained in M7+)",
+      "fields": {
+        "uid": {
+          "type": "string",
+          "required": true,
+          "description": "Firebase UID of job creator",
+          "evidence": ["functions/callables_m7.py:1525"]
+        },
+        "createdBy": {
+          "type": "string",
+          "required": false,
+          "description": "User who created the job",
+          "evidence": ["functions/callables_m7.py:1526"]
+        },
+        "orgId": {
+          "type": "string",
+          "required": false,
+          "description": "Organization ID",
+          "evidence": ["functions/callables_m7.py:1527"]
+        },
+        "examName": {
+          "type": "string",
+          "required": false,
+          "description": "Exam name",
+          "evidence": ["functions/callables_m7.py:1528"]
+        },
+        "subject": {
+          "type": "string",
+          "required": false,
+          "description": "Subject of exam",
+          "evidence": ["functions/callables_m7.py:1529"]
+        },
+        "templateId": {
+          "type": "string",
+          "required": false,
+          "description": "Template ID used",
+          "evidence": ["functions/callables_m7.py:1530"]
+        },
+        "template": {
+          "type": "string",
+          "required": false,
+          "description": "Template (alias for templateId)",
+          "evidence": ["functions/callables_m7.py:1531"]
+        },
+        "questionCount": {
+          "type": "integer",
+          "required": false,
+          "description": "Number of questions",
+          "evidence": ["functions/callables_m7.py:1532"]
+        },
+        "status": {
+          "type": "string",
+          "required": false,
+          "description": "Job status",
+          "evidence": ["functions/callables_m7.py:1533"]
+        },
+        "result": {
+          "type": "object",
+          "required": false,
+          "description": "Recognition result (M7)",
+          "evidence": ["functions/callables_m7.py:1388"]
+        },
+        "answerKey": {
+          "type": "object",
+          "required": false,
+          "description": "Answer key (M7, permanent after set)",
+          "evidence": ["functions/callables_m7.py:1388"]
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Job creation timestamp",
+          "evidence": ["functions/callables_m7.py:1534"]
+        },
+        "expiresAt": {
+          "type": "timestamp",
+          "required": false,
+          "description": "Cleanup expiry time",
+          "evidence": ["functions/callables_m7.py:1535"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "usage/{uid}_{yyyymmdd}": {
+      "description": "Daily usage tracking (read by super_admin, written by Cloud Functions)",
+      "fields": {
+        "sheets": {
+          "type": "integer",
+          "required": false,
+          "description": "Total sheets processed today (legacy field, not used in M7+)",
+          "evidence": ["tools/init_m6_data.py:92"]
+        },
+        "users": {
+          "type": "object",
+          "required": false,
+          "description": "Per-user usage map: {userId: sheetCount}",
+          "evidence": ["functions/callables_m7.py:145"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": []
+    },
+    "users/{uid}": {
+      "description": "LEGACY M5 collection (retained for backward compatibility, not used in M6+)",
+      "fields": {
+        "approved": {
+          "type": "boolean",
+          "required": false,
+          "description": "Whether user is approved (M5)",
+          "evidence": ["functions/main.py:237"]
+        },
+        "org_id": {
+          "type": "string",
+          "required": false,
+          "description": "Organization ID (M5)",
+          "evidence": ["functions/main.py:237"]
+        },
+        "daily_quota": {
+          "type": "integer",
+          "required": false,
+          "description": "Daily quota override (M5)",
+          "evidence": ["functions/main.py:237"]
+        }
+      },
+      "subcollections": {},
+      "conflicts": [],
+      "note": "M5 legacy collection; M6+ uses allowedUsers/{email_lowercase} instead. Functions still check this for backward compatibility."
+    }
+  },
+  "security_rules": [
+    {
+      "path": "settings/global",
+      "read": "super_admin, teacher (read-only)",
+      "write": "super_admin only",
+      "evidence": ["firestore.rules:65-71"]
+    },
+    {
+      "path": "orgs/{orgId}",
+      "read": "super_admin, teacher (self org only)",
+      "write": "super_admin only",
+      "evidence": ["firestore.rules:73-82"]
+    },
+    {
+      "path": "allowedUsers/{email}",
+      "read": "super_admin only",
+      "write": "super_admin only",
+      "evidence": ["firestore.rules:84-88"]
+    },
+    {
+      "path": "exams/{examId}",
+      "read": "teacher (self exams only)",
+      "write": "disabled (Cloud Functions only)",
+      "evidence": ["firestore.rules:90-105"]
+    },
+    {
+      "path": "examResults/{examId}_{studentId}",
+      "read": "teacher (self exams + graded)",
+      "write": "disabled (Cloud Functions only)",
+      "evidence": ["firestore.rules:107-121"]
+    },
+    {
+      "path": "jobs/{jobId}",
+      "read": "teacher (self jobs only)",
+      "write": "disabled (Cloud Functions only)",
+      "evidence": ["firestore.rules:123-132"]
+    },
+    {
+      "path": "usage/{document}",
+      "read": "super_admin only",
+      "write": "disabled (Cloud Functions only)",
+      "evidence": ["firestore.rules:134-141"]
+    }
+  ],
+  "indexes": [],
+  "scanned_files": [
+    "tools/init_m6_data.py",
+    "functions/main.py",
+    "functions/callables_m6.py",
+    "functions/callables_m7.py",
+    "functions/callables_m10.py",
+    "firestore.rules",
+    "firestore.indexes.json"
+  ],
+  "unverified": [
+    {
+      "item": "usage collection nested structure",
+      "reason": "Only partial confirmation of 'users' map structure; edge cases in transaction handling unclear",
+      "recommendation": "Generate test data and verify via Cloud Functions output"
+    },
+    {
+      "item": "users/{uid} collection (M5 legacy)",
+      "reason": "No recent code additions; only read in main.py for backward compatibility",
+      "recommendation": "Confirm deprecation timeline; migrate remaining data to allowedUsers"
+    },
+    {
+      "item": "M11+ features (teacher overrides, shared graders)",
+      "reason": "Mentioned in firestore.rules comments but not implemented in M7/M10 code",
+      "recommendation": "Confirm implementation status and ETA in PLAN.md"
+    },
+    {
+      "item": "Encrypted fields or sensitive data masking",
+      "reason": "No evidence of encryption in code",
+      "recommendation": "Confirm security model for user data"
+    },
+    {
+      "item": "Sub-collections (e.g., exams/{examId}/pages/{pageId})",
+      "reason": "No sub-collection usage found in codebase",
+      "recommendation": "Confirm that all data is flat (no subcollections)"
+    },
+    {
+      "item": "Batch operations and transaction patterns",
+      "reason": "Only transactional usage quota checking found; other transactions unclear",
+      "recommendation": "Review all batch operations for consistency"
+    },
+    {
+      "item": "Real-time listeners (onSnapshot, .stream())",
+      "reason": "No client-side listeners found (functions only); client uses REST/HTTP callables",
+      "recommendation": "Confirm client architecture (HTTP callables vs. real-time listeners)"
+    }
+  ],
+  "metadata": {
+    "version": "M10",
+    "last_verified": "2024-11-23",
+    "scan_method": "Direct code inspection (functions/*.py, firestore.rules, tools/*.py)",
+    "verified_items": 77,
+    "unverified_items": 7,
+    "notes": "Schema includes M5 legacy (users collection) for backward compatibility. All writes are via Cloud Functions (Admin SDK); client uses HTTP callables only. Security rules enforce admin-only access to sensitive collections; teachers can only read their own data."
+  }
+}

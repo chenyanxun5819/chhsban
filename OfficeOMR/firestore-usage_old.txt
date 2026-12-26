@@ -1,0 +1,104 @@
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:43: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:55: byteBuffer.set(value.subarray(curOffset, curOffset + curLen), 0);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:84: byteBuffer.set(headerBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:87: connections.set(connectionID, {
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:103: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:43: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:55: byteBuffer.set(value.subarray(curOffset, curOffset + curLen), 0);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:84: byteBuffer.set(headerBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:87: connections.set(connectionID, {
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:103: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:42: params.set("s", SECRET)
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:211: consoleNode.classList.add("console");
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:212: consoleNode.classList.add("active");
+D:\chhsban\OfficeOMR\.venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:218: output.classList.add("output");
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:43: await allowedUsersDb.collection("allowedUsers").doc("teacher@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:51: await allowedUsersDb.collection("exams").doc("exam001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:61: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:74: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:86: db.collection("exams").doc("exam002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:97: db.collection("exams").doc("exam001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:108: await admin.collection("allowedUsers").doc("teacher1@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:115: await admin.collection("allowedUsers").doc("teacher2@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:122: await admin.collection("exams").doc("exam001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:127: await admin.collection("examResults").doc("exam001_S001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:151: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:163: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:171: await admin.collection("examResults").doc("exam001_S002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:190: db.collection("examResults").doc("exam001_S002").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:202: db.collection("examResults").doc("exam001_S003").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:215: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:223: await admin.collection("allowedUsers").doc("teacher1@school.com").update({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:234: db.collection("examResults").doc("exam001_S001").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:244: await admin.collection("allowedUsers").doc("teacher@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:250: await admin.collection("exams").doc("exam002").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:266: await admin.collection("examResults").doc("exam002_S100").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:281: const result = await teacher.collection("examResults").doc("exam002_S100").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:295: await admin.collection("examResults").doc("exam002_TEMP001").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:302: const result = await teacher.collection("examResults").doc("exam002_TEMP001").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:314: await admin.collection("examResults").doc("exam002_S200").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:322: const result = await teacher.collection("examResults").doc("exam002_S200").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:334: await admin.collection("examResults").doc("exam002_S300").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:350: const result = await teacher.collection("examResults").doc("exam002_S300").get();
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:362: await admin.collection("allowedUsers").doc("owner@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:368: await admin.collection("allowedUsers").doc("grader@school.com").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:375: await admin.collection("exams").doc("exam003").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:380: await admin.collection("examResults").doc("exam003_S400").set({
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:395: ownerDb.collection("examResults").doc("exam003_S400").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m10.test.js:406: graderDb.collection("examResults").doc("exam003_S400").get()
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:8: const { doc, getDoc, setDoc } = require('firebase/firestore');
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:25: await setDoc(doc(db, 'allowedUsers', 'teacher1@test.com'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:32: await setDoc(doc(db, 'allowedUsers', 'teacher2@test.com'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:39: await setDoc(doc(db, 'jobs', 'job-owned-by-teacher1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:43: await setDoc(doc(db, 'exams', 'exam-1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:47: await setDoc(doc(db, 'examResults', 'result-1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:62: await setDoc(doc(db, 'allowedUsers', 'teacher1@test.com'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:69: await setDoc(doc(db, 'allowedUsers', 'teacher2@test.com'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:76: await setDoc(doc(db, 'jobs', 'job-owned-by-teacher1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:80: await setDoc(doc(db, 'exams', 'exam-1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:84: await setDoc(doc(db, 'examResults', 'result-1'), {
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:93: await assertFails(getDoc(doc(db, 'exams', 'exam-1')));
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:102: await assertFails(getDoc(doc(db, 'exams', 'exam-1')));
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:111: await assertFails(getDoc(doc(db, 'examResults', 'result-1')));
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:120: await assertSucceeds(getDoc(doc(db, 'jobs', 'job-owned-by-teacher1')));
+D:\chhsban\OfficeOMR\functions\tests\firestore_rules_m7.test.js:129: await assertFails(getDoc(doc(db, 'jobs', 'job-owned-by-teacher1')));
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:43: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:55: byteBuffer.set(value.subarray(curOffset, curOffset + curLen), 0);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:84: byteBuffer.set(headerBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:87: connections.set(connectionID, {
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\pip\_vendor\urllib3\contrib\emscripten\emscripten_fetch_worker.js:103: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:43: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:55: byteBuffer.set(value.subarray(curOffset, curOffset + curLen), 0);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:84: byteBuffer.set(headerBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:87: connections.set(connectionID, {
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\urllib3\contrib\emscripten\emscripten_fetch_worker.js:103: byteBuffer.set(errorBytes);
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:42: params.set("s", SECRET)
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:211: consoleNode.classList.add("console");
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:212: consoleNode.classList.add("active");
+D:\chhsban\OfficeOMR\functions\venv\Lib\site-packages\werkzeug\debug\shared\debugger.js:218: output.classList.add("output");
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:119: const snapshot = await this.firestore.collection('orgs').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:170: const doc = await this.firestore.collection('orgs').doc(docId).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:249: await this.firestore.collection('orgs').doc(docId).update(orgData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:272: await this.firestore.collection('orgs').doc(docId).delete();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:285: const snapshot = await this.firestore.collection('allowedUsers')
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:341: const doc = await this.firestore.collection('settings').doc('global').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:392: const teachersSnapshot = await this.firestore.collection('allowedUsers')
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:416: const usageDoc = await this.firestore.collection('usage').doc(usageDocId).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:539: await this.firestore.collection('orgs').doc(orgData.code).set(orgData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:587: this.firestore.collection('orgs').get().then(snapshot => {
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:626: await this.firestore.collection('allowedUsers').doc(email.toLowerCase().trim()).set(teacherData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:642: const doc = await this.firestore.collection('allowedUsers').doc(uid).get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:683: const orgsSnapshot = await this.firestore.collection('orgs').get();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:715: await this.firestore.collection('allowedUsers').doc(uid).update(updateData);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:737: await this.firestore.collection('allowedUsers').doc(uid).delete();
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:763: await this.firestore.collection('settings').doc('global').update(updates);
+D:\chhsban\OfficeOMR\web\js\pages\admin.js:788: if (selectedBtn) selectedBtn.classList.add('active');
+D:\chhsban\OfficeOMR\web\js\pages\teacher.js:186: const doc = await this.firestore.collection("orgs").doc(orgId).get();
+D:\chhsban\OfficeOMR\web\js\pages\teacher.js:204: const doc = await this.firestore.collection("settings").doc("global").get();
+D:\chhsban\OfficeOMR\web\js\pages\teacher.js:487: exams.forEach((exam) => this.examRecords.set(exam.examId, exam));
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:311: .collection('jobs')
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:312: .doc(jobId)
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:337: .collection('jobs')
+D:\chhsban\OfficeOMR\web\js\services\m7-service.js:338: .doc(jobId)
+D:\chhsban\OfficeOMR\web\auth.js:134: fileLabel.classList.add("has-file");
+D:\chhsban\OfficeOMR\web\auth.js:207: progressBar.classList.add("active");

@@ -76,6 +76,38 @@ def error_response(error, message, status):
     return response
 
 
+def resolve_access(allowed_user_data, legacy_user_data):
+    """解析调用者的白名单状态（纯函数，方便单元测试）。
+
+    优先使用 M6/M7 的 allowedUsers/{email}（active + orgId）；
+    若该文档不存在，才回退到 M5 的 users/{uid}（approved + org_id）。
+
+    Args:
+        allowed_user_data: allowedUsers/{email} 文档内容，不存在时为 None
+        legacy_user_data: users/{uid} 文档内容，不存在时为 None
+
+    Returns:
+        (org_id, daily_quota_override) 或 None（未获批准）
+    """
+    if allowed_user_data:
+        if not allowed_user_data.get('active', False):
+            return None
+        org_id = allowed_user_data.get('orgId')
+        if not org_id:
+            return None
+        return org_id, allowed_user_data.get('dailyQuota')
+
+    if legacy_user_data:
+        if not legacy_user_data.get('approved', False):
+            return None
+        org_id = legacy_user_data.get('org_id')
+        if not org_id:
+            return None
+        return org_id, None
+
+    return None
+
+
 # Layout cache: module-level dict to store parsed layouts
 _layout_cache = {}
 ALLOWED_TEMPLATES = {'T100-A4-v1', 'T060-A4-v1'}
@@ -197,45 +229,44 @@ def recognize_sheet(request):
             return error_response(
                 'Unauthorized', f'Invalid token: {str(e)}', 401)
 
-        # Step 2: Allowlist check (user must exist in Firestore and have org_id).
-        # No fallback: if Firestore cannot be read, the request is rejected.
+        # Step 2: Allowlist check.
+        # 白名单的真相来源是 M6/M7 的 allowedUsers/{email}（active + orgId）；
+        # 为兼容 M5 时期建立的 users/{uid}（approved + org_id）保留回退路径。
+        # Firestore 读不到时一律拒绝（不设其他回退）。
         try:
-            user_doc = get_db().collection('users').document(user_id).get()
+            legacy_doc = get_db().collection('users').document(user_id).get()
+            legacy_data = (legacy_doc.to_dict() or {}) if legacy_doc.exists else None
+
+            allowed_data = None
+            if user_email and user_email != 'unknown':
+                allowed_doc = (get_db().collection('allowedUsers')
+                               .document(user_email.lower()).get())
+                if allowed_doc.exists:
+                    allowed_data = allowed_doc.to_dict() or {}
         except Exception as e:
             print(f"Error reading user from Firestore: {e}")
             return error_response(
                 'InternalError', 'Could not verify user account', 500)
 
-        if not user_doc.exists:
+        access = resolve_access(allowed_data, legacy_data)
+        if access is None:
             return error_response(
                 'Forbidden',
                 'User account not approved. Please contact administrator.',
                 403)
 
-        user_data = user_doc.to_dict() or {}
-        
-        # Check if user is approved
-        if not user_data.get('approved', False):
-            return error_response(
-                'Forbidden',
-                'User account not approved. Please contact administrator.',
-                403)
-        
-        org_id = user_data.get('org_id')
-        if not org_id:
-            return error_response(
-                'Forbidden',
-                'User org_id not set. Please contact administrator.',
-                403)
+        org_id, daily_quota_override = access
 
-        # Step 3: Check daily quota
+        # Step 3: Check daily quota（运营参数一律读取 settings/global，不得写死）
         today_str = datetime.now(MYT).strftime('%Y-%m-%d')
-        daily_limit = 100  # default
+        daily_limit = 100  # 最终回退值；正常情况由 settings/global 决定
         try:
             settings_doc = get_db().collection('settings').document('global').get()
             if settings_doc.exists:
                 settings = settings_doc.to_dict() or {}
-                daily_limit = settings.get('daily_limit_per_teacher', 100)
+                daily_limit = settings.get(
+                    'defaultDailySheetsPerUser',
+                    settings.get('daily_limit_per_teacher', daily_limit))
 
             usage_doc = get_db().collection('usage').document(today_str).get()
             usage_data = (usage_doc.to_dict() or {}) if usage_doc.exists else {}
@@ -243,6 +274,10 @@ def recognize_sheet(request):
         except Exception as e:
             print(f"Warning: Could not check quota: {e}")
             user_usage = 0
+
+        # 教师个别的每日张数上限（allowedUsers.dailyQuota）优先于全局默认
+        if daily_quota_override is not None:
+            daily_limit = daily_quota_override
 
         if user_usage >= daily_limit:
             response = make_response(
@@ -427,6 +462,13 @@ except ImportError as e:
 # These are exposed by the firebase_functions framework automatically
 try:
     from callables_m7 import (
+        createExamRecord,
+        listExamRecords,
+        setExamAnswerKey,
+        deleteExamRecord,
+        recognizeExamSheet,
+        getExamResults,
+        downloadExamSheetPdf,
         createExam,
         uploadAnswerKeyByImage,
         uploadAnswerKeyManually,
@@ -438,3 +480,18 @@ try:
     print("[OK] M7 callable functions imported successfully")
 except ImportError as e:
     print(f"[WARNING] Could not import M7 callable functions: {e}")
+
+
+# ========== M10 CALLABLE FUNCTIONS ==========
+# Import M10 batch statistics and management callable functions
+# These are exposed by the firebase_functions framework automatically
+try:
+    from m10_batch_stats import (
+        get_batch_list,
+        get_batch_detail,
+        get_upload_summary,
+        updateBatchLabel,
+    )
+    print("[OK] M10 callable functions imported successfully")
+except ImportError as e:
+    print(f"[WARNING] Could not import M10 callable functions: {e}")

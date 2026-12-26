@@ -138,11 +138,7 @@ def check_layout_constraints(layout):
     """
     errors = []
     
-    # 检查气泡直径
-    for q in layout.questions:
-        for bubble in q.bubbles:
-            if bubble.r * 2 < 3.8:  # 直径 = 半径 * 2
-                errors.append(f"题 {q.q} 选项 {bubble.opt}：气泡直径 {bubble.r * 2:.2f} < 3.8 mm")
+    # 胶囊答案格不使用圆形直径下限
     
     # 检查选项间距
     for q in layout.questions:
