@@ -52,7 +52,12 @@ crons = ["0 19 * * *"]
 # Google 登入（私人 Gmail）的 OAuth 用戶端 ID（公開值，與 chhsban-tution 相同）
 GOOGLE_CLIENT_ID = "491731246647-gf63vkq4vso6uji4dilcd84g5aedocsf.apps.googleusercontent.com"
 
-# 本 Worker 目前不需要任何 secret（登入只有 Google，密碼登入已於 2026-10-01 移除）
+# Microsoft OAuth 設定（公開值）
+MICROSOFT_CLIENT_ID = "dca5f544-2097-41ff-b0e1-f57b23c2e7ec"
+MICROSOFT_TENANT_ID = "common"
+
+# 敏感資訊：見 .dev.vars（本地開發）和 wrangler secret（生產）
+# MICROSOFT_CLIENT_SECRET - 保密，使用 `wrangler secret put MICROSOFT_CLIENT_SECRET` 設定
 
 # 部署陷阱警告（沿用 chhsban-tution 的教訓，見 chhsban-tution/wrangler.toml 第 64-68 行）：
 # 正式上線一律使用「不帶 --env」的預設 wrangler deploy，本檔案刻意不定義 [env.production]。

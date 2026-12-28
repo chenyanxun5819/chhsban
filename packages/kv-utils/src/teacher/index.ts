@@ -44,6 +44,11 @@ export class TeacherKVManager {
     return this.findInEmailDirectory(googleEmail, "google", (t) => t.google_email);
   }
 
+  /** 登入用私人帳號（Google 或 Microsoft）：目前沿用 google_email 欄位以相容既有資料 */
+  async findTeacherByLoginEmail(loginEmail: string): Promise<TeacherRecord | null> {
+    return this.findTeacherByGoogleEmail(loginEmail);
+  }
+
   /**
    * 讓 email 對照表失效，下次登入查詢時重建。教師的學校信箱或 Google 帳號有變更時呼叫（teacher-management），
    * 這樣剛綁定的老師馬上就能登入，不必等 30 分鐘。用 1 次寫入（不用刪除，免得佔用每日刪除額度）。

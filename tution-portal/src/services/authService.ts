@@ -57,6 +57,26 @@ export const loginWithGoogle = async (credential: string): Promise<AuthVerifyRes
 };
 
 /**
+ * Microsoft OAuth 登入：用 authorization code 交給後端驗證
+ */
+export const loginWithMicrosoftCode = async (code: string): Promise<AuthVerifyResponse> => {
+  try {
+    const response = await apiClient.post<{ success: boolean; data: AuthVerifyResponse }>(
+      "/auth/microsoft",
+      {
+        code,
+        redirectUri: window.location.origin + window.location.pathname,
+      },
+    );
+    const authData = response.data.data;
+    persistSession(authData);
+    return authData;
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, "Microsoft 登入失敗，請稍後再試"));
+  }
+};
+
+/**
  * 從 localStorage 恢復認證會話
  * @returns 認證用戶信息或 null
  */

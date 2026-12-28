@@ -15,6 +15,7 @@ import {
   createAuthKVManager,
   createTeacherKVManager,
   verifyGoogleIdToken,
+  verifyMicrosoftCode,
   type AuthSessionData,
   type TeacherRecord,
 } from "@chhsban/kv-utils";
@@ -70,6 +71,9 @@ interface Env {
   OPTIONAL_COURSE_SCHEDULE_KV: KVNamespace;
   OPTIONAL_COURSE_ATTENDANCE_KV: KVNamespace;
   GOOGLE_CLIENT_ID?: string; // Google 登入的 OAuth 用戶端 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_CLIENT_ID?: string; // Microsoft OAuth 用戶端 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_TENANT_ID?: string; // Microsoft 租用戶 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_CLIENT_SECRET?: string; // Microsoft OAuth 用戶端密鑰（機密值，見 wrangler secret）
 }
 
 function getCorsHeaders(): Record<string, string> {
@@ -131,6 +135,73 @@ async function finalizeLogin(env: Env, teacher: TeacherRecord): Promise<Response
     },
     timestamp: new Date().toISOString(),
   });
+}
+
+/** Microsoft OAuth 登入
+ * 適用於 @chhsban.edu.my Outlook 帳號（企業 Microsoft Entra ID）
+ * 完全繞過 Google Workspace 政策限制
+ */
+async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  if (!env.MICROSOFT_CLIENT_ID || !env.MICROSOFT_TENANT_ID || !env.MICROSOFT_CLIENT_SECRET) {
+    return jsonResponse(
+      { error: "Microsoft 登入尚未設定（缺少必要的環境變數）" },
+      500
+    );
+  }
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as { code?: string; redirectUri?: string };
+    if (!body.code) {
+      return jsonResponse({ error: "Missing authorization code" }, 400);
+    }
+    if (!body.redirectUri) {
+      return jsonResponse({ error: "Missing redirect URI" }, 400);
+    }
+
+    // 驗證並交換 authorization code 為 ID token
+    const identity = await verifyMicrosoftCode(
+      body.code,
+      env.MICROSOFT_CLIENT_ID,
+      env.MICROSOFT_TENANT_ID,
+      env.MICROSOFT_CLIENT_SECRET,
+      body.redirectUri,
+    );
+
+    if (!identity) {
+      return jsonResponse(
+        { error: "Microsoft 登入驗證失敗，請重新登入", code: "MICROSOFT_AUTH_FAILED" },
+        401
+      );
+    }
+
+    // 查找綁定的教師資料（按 email）
+    const teacher = await createTeacherKVManager(env.TEACHER_KV).findTeacherByLoginEmail(identity.email);
+    if (!teacher) {
+      return jsonResponse(
+        {
+          error: `此帳號（${identity.email}）尚未綁定教師資料，請聯絡管理員`,
+          code: "MICROSOFT_NOT_BOUND",
+        },
+        403
+      );
+    }
+
+    if (teacher.login_enabled !== true) {
+      return jsonResponse(
+        { error: "此帳號尚未開放登入，請聯絡管理員", code: "LOGIN_DISABLED" },
+        403
+      );
+    }
+
+    return finalizeLogin(env, teacher);
+  } catch (error) {
+    console.error("[AUTH] Error in Microsoft login:", error);
+    return jsonResponse({ error: "Microsoft 登入失敗，請稍後再試" }, 500);
+  }
 }
 
 const PASSWORD_LOGIN_REMOVED_MESSAGE =
@@ -1289,6 +1360,7 @@ export default {
     }
 
     // 公開的登入流程端點
+    if (pathname === "/api/auth/microsoft") return handleAuthMicrosoft(request, env);
     if (pathname === "/api/auth/google") return handleAuthGoogle(request, env);
     // 學校 Email + 密碼登入已於 2026-10-01 停用（舊版前端若還在快取中，會看到這個訊息）
     if (pathname.startsWith("/api/auth/")) {

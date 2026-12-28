@@ -40,6 +40,14 @@ interface Actor {
 
 const PERMISSIONS = ["teacher", "viewer", "admin", "super_admin", "classroom_manager", "dorm_supervisor"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LOGIN_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "hotmail.com",
+  "outlook.com",
+  "live.com",
+  "msn.com",
+]);
 
 /**
  * 回傳給前端的教師資料：拿掉密碼相關欄位（密碼登入已於 2026-10-01 移除，舊資料裡可能還留著雜湊），
@@ -58,12 +66,14 @@ function sanitizeTeacher(teacher: TeacherRecord) {
   return { ...rest, login_enabled: teacher.login_enabled === true };
 }
 
-/** 私人 Google 帳號：去空白轉小寫；空字串代表清除；格式錯誤回傳 null */
+/** 登入用私人帳號：支援 Gmail 與 Microsoft 帳號；空字串代表清除；格式錯誤回傳 null */
 function normalizeGoogleEmail(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   const email = String(value ?? "").trim().toLowerCase();
   if (email === "") return "";
-  return EMAIL_RE.test(email) ? email : null;
+  if (!EMAIL_RE.test(email)) return null;
+  const domain = email.split("@")[1];
+  return LOGIN_EMAIL_DOMAINS.has(domain) ? email : null;
 }
 
 /**
@@ -300,11 +310,11 @@ async function handleCreateTeacher(
     }
     const googleEmail = normalizeGoogleEmail(body.google_email);
     if (googleEmail === null) {
-      return errorResponse("私人 Google 帳號格式不正確");
+      return errorResponse("登入用帳號格式不正確，僅支援 Gmail、Hotmail 或 Outlook 帳號");
     }
     if (googleEmail) {
       const owner = findGoogleEmailOwner(await manager.getAllTeachers(), googleEmail);
-      if (owner) return errorResponse(`此 Google 帳號已綁定給教師 ${owner}`, 409);
+      if (owner) return errorResponse(`此登入用帳號已綁定給教師 ${owner}`, 409);
     }
 
     // 新增教師
@@ -375,11 +385,11 @@ async function handleUpdateTeacher(
     // google_email：沒帶 = 不變；空字串 = 解除綁定；有值 = 綁定（不能與其他教師重複）
     const googleEmail = normalizeGoogleEmail(body.google_email);
     if (googleEmail === null) {
-      return errorResponse("私人 Google 帳號格式不正確");
+      return errorResponse("登入用帳號格式不正確，僅支援 Gmail、Hotmail 或 Outlook 帳號");
     }
     if (googleEmail) {
       const owner = findGoogleEmailOwner(await manager.getAllTeachers(), googleEmail, id);
-      if (owner) return errorResponse(`此 Google 帳號已綁定給教師 ${owner}`, 409);
+      if (owner) return errorResponse(`此登入用帳號已綁定給教師 ${owner}`, 409);
     }
 
     // 合併更新
@@ -494,13 +504,13 @@ async function handleBulkImportTeachers(
         // 私人 Google 帳號（選填）：空白 = 不變更
         const googleEmail = normalizeGoogleEmail(data.google_email);
         if (googleEmail === null) {
-          results.errors.push({ teacher_id: teacherId, error: "私人 Google 帳號格式不正確" });
+          results.errors.push({ teacher_id: teacherId, error: "登入用帳號格式不正確，僅支援 Gmail、Hotmail 或 Outlook 帳號" });
           continue;
         }
         if (googleEmail) {
           const owner = googleOwners.get(googleEmail);
           if (owner && owner !== teacherId) {
-            results.errors.push({ teacher_id: teacherId, error: `Google 帳號已綁定給教師 ${owner}` });
+            results.errors.push({ teacher_id: teacherId, error: `登入用帳號已綁定給教師 ${owner}` });
             continue;
           }
         }

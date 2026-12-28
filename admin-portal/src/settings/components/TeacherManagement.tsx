@@ -26,8 +26,15 @@ const PERMISSION_OPTIONS: Permission[] = ["teacher", "classroom_manager", "dorm_
 
 type LoginFilter = "all" | "enabled" | "disabled";
 
-/** 登得進去 = 已綁定 Google 帳號，且已開放登入 */
+/** 登得進去 = 已綁定登入用帳號，且已開放登入 */
 const canLogin = (teacher: Teacher): boolean => !!teacher.google_email && teacher.login_enabled;
+
+const isSupportedLoginEmail = (value: string): boolean => {
+  const email = value.trim().toLowerCase();
+  const match = /^[^@\s]+@([^@\s]+)$/.exec(email);
+  if (!match) return false;
+  return ["gmail.com", "googlemail.com", "hotmail.com", "outlook.com", "live.com", "msn.com"].includes(match[1]);
+};
 
 const emptyForm: TeacherInput = {
   teacher_id: "",
@@ -73,11 +80,11 @@ async function parseTeacherXLSX(file: File): Promise<TeacherImportRow[]> {
 }
 
 /**
- * 老師管理（整合自原本獨立的教師管理系統）：教師資料、私人 Google 帳號綁定、開放登入、部門主檔。
+ * 老師管理（整合自原本獨立的教師管理系統）：教師資料、登入用帳號綁定、開放登入、部門主檔。
  * 只有 super_admin 能進這一頁，後端（teacher-management Worker）也只接受 super_admin 的登入 token。
  *
  * 登入規則：老師預設都不能登入。老師要開課（或舍監、教室管理員等需要使用系統）時告知管理員，
- * 管理員在這裡填入對方的私人 Gmail 並開放登入；之後可隨時關閉。
+ * 管理員在這裡填入對方的 Gmail、Hotmail 或 Outlook 帳號並開放登入；之後可隨時關閉。
  */
 export const TeacherManagement: React.FC = () => {
   const { user } = useAuth();
@@ -194,7 +201,11 @@ export const TeacherManagement: React.FC = () => {
       return;
     }
     if (input.login_enabled && !input.google_email) {
-      setFormError("要開放登入，必須先填入私人 Google 帳號");
+      setFormError("要開放登入，必須先填入登入用帳號");
+      return;
+    }
+    if (input.google_email && !isSupportedLoginEmail(input.google_email)) {
+      setFormError("登入用帳號必須是 Gmail、Googlemail、Hotmail、Outlook、Live 或 MSN 信箱");
       return;
     }
 
@@ -367,7 +378,7 @@ export const TeacherManagement: React.FC = () => {
             <input
               type="text"
               className="search-input"
-              placeholder="搜尋教師 ID、姓名、Email、Google 帳號或部門..."
+              placeholder="搜尋教師 ID、姓名、Email、登入帳號或部門..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -393,7 +404,7 @@ export const TeacherManagement: React.FC = () => {
             <h3>Excel 批量匯入／匯出</h3>
             <p className="batch-info">
               欄位：{IMPORT_HEADERS.join("、")}。既有教師只需填 School ID 與要更新的欄位（部門、google_email），留空代表不變更；
-              新教師需填 department、Name、email。匯入新的 google_email 會一併開放該教師登入。
+              新教師需填 department、Name、email。匯入新的登入用帳號會一併開放該教師登入。
             </p>
             <div className="batch-controls">
               <input
@@ -454,7 +465,7 @@ export const TeacherManagement: React.FC = () => {
                   <th>姓名</th>
                   <th>部門</th>
                   <th>學校 Email</th>
-                  <th>私人 Google 帳號（登入用）</th>
+                  <th>登入用帳號</th>
                   <th>登入</th>
                   <th>權限</th>
                   <th>操作</th>
@@ -642,13 +653,13 @@ export const TeacherManagement: React.FC = () => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="google_email">私人 Google 帳號（登入用）</label>
+                <label htmlFor="google_email">登入用帳號（Gmail / Microsoft 帳號）</label>
                 <input
                   type="text"
                   inputMode="email"
                   id="google_email"
                   value={form.google_email}
-                  // 第一次填入 Google 帳號時順手勾選開放登入（填 Gmail 通常就是要讓對方使用系統）
+                  // 第一次填入登入帳號時順手勾選開放登入
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -657,10 +668,10 @@ export const TeacherManagement: React.FC = () => {
                     })
                   }
                   disabled={isSelf}
-                  placeholder="your.email@gmail.com"
+                  placeholder="your.email@gmail.com 或 your.email@hotmail.com"
                 />
                 <p className="batch-info" style={{ marginTop: 6 }}>
-                  老師登入補習班、選修課、行政管理站時使用的私人 Gmail（學校信箱不能用來登入）。
+                  老師登入補習班、選修課、行政管理站時使用的 Gmail、Hotmail 或 Outlook 帳號（學校工作信箱不要填在此欄）。
                 </p>
               </div>
 
@@ -677,8 +688,8 @@ export const TeacherManagement: React.FC = () => {
               </div>
               <p className="batch-info" style={{ marginTop: -12 }}>
                 {isSelf
-                  ? "不能關閉自己的登入或更改自己的 Google 帳號（避免把自己鎖在外面），需要時請由另一位超級管理員操作。"
-                  : "勾選且已填 Google 帳號，對方才能登入。取消勾選後對方無法再登入（已登入的最多 24 小時後失效）。"}
+                  ? "不能關閉自己的登入或更改自己的登入用帳號（避免把自己鎖在外面），需要時請由另一位超級管理員操作。"
+                  : "勾選且已填登入用帳號，對方才能登入。取消勾選後對方無法再登入（已登入的最多 24 小時後失效）。"}
               </p>
 
               <div className="form-group">

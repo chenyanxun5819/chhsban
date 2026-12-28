@@ -8,6 +8,7 @@ import { KV_CONFIG } from "../types/index.js";
 
 export * from "./pending-token.js";
 export * from "./google.js";
+export * from "./microsoft.js";
 
 /**
  * Auth KV 管理类

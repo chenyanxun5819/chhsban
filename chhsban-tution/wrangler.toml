@@ -61,6 +61,10 @@ entrypoint = "SyncService"
 [vars]
 GOOGLE_CLIENT_ID = "491731246647-gf63vkq4vso6uji4dilcd84g5aedocsf.apps.googleusercontent.com"
 
+# Microsoft OAuth 設定（公開值）
+MICROSOFT_CLIENT_ID = "dca5f544-2097-41ff-b0e1-f57b23c2e7ec"
+MICROSOFT_TENANT_ID = "common"
+
 # Cron 觸發器：每日 UTC 16:00（= 馬來西亞時間 00:00）檢查是否已到隔年 12/1；
 # 到了就分批刪除前一年的班級資料，並重新計算「各課程開課報表」
 [triggers]
@@ -68,3 +72,4 @@ crons = ["0 16 * * *"]
 
 # 敏感資訊一律用 wrangler secret 設置，絕不寫在此文件中：
 # npx wrangler secret put GOOGLE_VISION_API_KEY
+# npx wrangler secret put MICROSOFT_CLIENT_SECRET

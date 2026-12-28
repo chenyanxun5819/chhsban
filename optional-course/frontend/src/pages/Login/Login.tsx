@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
-import { loginWithGoogle } from "@/services/authService";
+import { loginWithGoogle, loginWithMicrosoftCode } from "@/services/authService";
 import { GoogleSignInButton } from "@/components/common/GoogleSignInButton";
+import { MicrosoftSignInButton } from "@/components/common/MicrosoftSignInButton";
 import { LanguageToggle } from "@/components/common/LanguageToggle";
 
-/** 登入頁：唯一的登入方式是管理員開放並綁定的私人 Google 帳號（學校 Email + 密碼已於 2026-10-01 停用） */
+/** 登入頁：支持 Google（個人帳號）和 Microsoft（@chhsban.edu.my）兩種登入方式 */
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -31,6 +32,19 @@ const Login: React.FC = () => {
     }
   };
 
+  const handleMicrosoftCode = async (code: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      completeLogin(await loginWithMicrosoftCode(code));
+      navigate("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Microsoft 登入失敗，請稍後重試");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="login-page">
       <div className="login-card">
@@ -40,8 +54,16 @@ const Login: React.FC = () => {
 
         {error && <p className="error-text">{error}</p>}
 
-        <p>{t("login.googleHint")}</p>
-        <GoogleSignInButton onCredential={handleGoogleCredential} onError={setError} />
+        <div style={{ marginBottom: 24 }}>
+          <p style={{ marginBottom: 12, fontWeight: 500 }}>推薦使用學校帳號：</p>
+          <MicrosoftSignInButton onAuthCode={handleMicrosoftCode} onError={setError} />
+        </div>
+
+        <div style={{ marginBottom: 24 }}>
+          <p style={{ marginBottom: 12, fontWeight: 500 }}>或使用個人 Google 帳號：</p>
+          <GoogleSignInButton onCredential={handleGoogleCredential} onError={setError} />
+        </div>
+
         {loading && <p style={{ marginTop: 12 }}>{t("login.loggingIn")}</p>}
 
         <p style={{ color: "#666", fontSize: 14, marginTop: 24 }}>{t("login.noAccessHint")}</p>

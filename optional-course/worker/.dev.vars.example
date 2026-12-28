@@ -1,2 +1,5 @@
 # 本機開發用環境變數，複製為 .dev.vars 後填入實際值（.dev.vars 已加入 .gitignore，不會被提交）
 AUTH_PENDING_SECRET=請填入任意隨機字串（僅本機開發用，正式環境用 wrangler secret put 設定）
+
+# Microsoft OAuth（本機開發用；正式環境用 wrangler secret put MICROSOFT_CLIENT_SECRET 設定）
+MICROSOFT_CLIENT_SECRET=您的 Microsoft OAuth Client Secret（來自 Azure 應用註冊）

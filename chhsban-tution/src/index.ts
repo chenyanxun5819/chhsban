@@ -9,7 +9,7 @@
  * - D1 免費版單次請求最多 50 次查詢：列表類端點一律批次查詢，不要逐筆查。
  */
 
-import { createAuthKVManager, createTeacherKVManager, createStudentDirectory, isLeftSchool, studentStatus, createClassroomKVManager, TutionClassStatus, AttendanceStatus, ScheduleStatus, verifyGoogleIdToken, type TutionClass, type TutionSchedule as SharedTutionSchedule } from "@chhsban/kv-utils";
+import { createAuthKVManager, createTeacherKVManager, createStudentDirectory, isLeftSchool, studentStatus, createClassroomKVManager, TutionClassStatus, AttendanceStatus, ScheduleStatus, verifyGoogleIdToken, verifyMicrosoftCode, type TutionClass, type TutionSchedule as SharedTutionSchedule } from "@chhsban/kv-utils";
 import { TutionService } from "./tution-service";
 import { generatePDFResponse } from "./pdf-generator";
 import { buildSignedFormKey, getSignedFormResponse, isAllowedContentType } from "./signed-form";
@@ -47,6 +47,9 @@ interface Env {
   STUDENT_SYNC: StudentSyncService;
   GOOGLE_VISION_API_KEY?: string;
   GOOGLE_CLIENT_ID?: string; // Google 登入的 OAuth 用戶端 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_CLIENT_ID?: string; // Microsoft OAuth 用戶端 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_TENANT_ID?: string; // Microsoft 租用戶 ID（公開值，見 wrangler.toml [vars]）
+  MICROSOFT_CLIENT_SECRET?: string; // Microsoft OAuth 用戶端密鑰（機密值，見 wrangler secret）
 }
 
 interface IncomingRosterSnapshot {
@@ -353,6 +356,73 @@ async function finalizeLogin(
 const PASSWORD_LOGIN_REMOVED_MESSAGE =
   "學校 Email 與密碼登入已停用，請重新整理頁面後改用私人 Google 帳號登入（需先由管理員開放）。";
 
+/** Microsoft OAuth 登入
+ * 適用於 @chhsban.edu.my Outlook 帳號（企業 Microsoft Entra ID）
+ * 完全繞過 Google Workspace 政策限制
+ */
+async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  if (!env.MICROSOFT_CLIENT_ID || !env.MICROSOFT_TENANT_ID || !env.MICROSOFT_CLIENT_SECRET) {
+    return jsonResponse(
+      { error: "Microsoft 登入尚未設定（缺少必要的環境變數）" },
+      500
+    );
+  }
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as { code?: string; redirectUri?: string };
+    if (!body.code) {
+      return jsonResponse({ error: "Missing authorization code" }, 400);
+    }
+    if (!body.redirectUri) {
+      return jsonResponse({ error: "Missing redirect URI" }, 400);
+    }
+
+    // 驗證並交換 authorization code 為 ID token
+    const identity = await verifyMicrosoftCode(
+      body.code,
+      env.MICROSOFT_CLIENT_ID,
+      env.MICROSOFT_TENANT_ID,
+      env.MICROSOFT_CLIENT_SECRET,
+      body.redirectUri,
+    );
+
+    if (!identity) {
+      return jsonResponse(
+        { error: "Microsoft 登入驗證失敗，請重新登入", code: "MICROSOFT_AUTH_FAILED" },
+        401
+      );
+    }
+
+    // 查找綁定的教師資料（按 email）
+    const teacher = await createTeacherKVManager(env.TEACHER_KV).findTeacherByLoginEmail(identity.email);
+    if (!teacher) {
+      return jsonResponse(
+        {
+          error: `此帳號（${identity.email}）尚未綁定教師資料，請聯絡管理員`,
+          code: "MICROSOFT_NOT_BOUND",
+        },
+        403
+      );
+    }
+
+    if (teacher.login_enabled !== true) {
+      return jsonResponse(
+        { error: "此帳號尚未開放登入，請聯絡管理員", code: "LOGIN_DISABLED" },
+        403
+      );
+    }
+
+    return finalizeLogin(env, teacher);
+  } catch (error) {
+    console.error("[AUTH] Error in Microsoft login:", error);
+    return jsonResponse({ error: "Microsoft 登入失敗，請稍後再試" }, 500);
+  }
+}
+
 /**
  * 私人 Google 帳號登入（唯一的登入方式）：前端 Google 按鈕取得的 ID token（credential）交給後端驗證
  * 簽章與用戶端 ID，再以教師資料裡綁定的 google_email 找到教師，且該教師已「開放登入」才建立 session。
@@ -403,7 +473,10 @@ export default {
       });
     }
 
-    // 登入端點不需要 token：唯一的登入方式是私人 Google 帳號
+    // 登入端點不需要 token：Google 帳號和 Microsoft 帳號
+    if (pathname === "/api/auth/microsoft") {
+      return handleAuthMicrosoft(request, env);
+    }
     if (pathname === "/api/auth/google") {
       return handleAuthGoogle(request, env);
     }

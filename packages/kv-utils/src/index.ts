@@ -9,7 +9,18 @@
 export * from "./types/index.js";
 
 // Auth Manager（含 pending token 簽發/驗證）
-export { AuthKVManager, createAuthKVManager, createPendingToken, verifyPendingToken, verifyGoogleIdToken, type GoogleIdentity } from "./auth/index.js";
+export {
+  AuthKVManager,
+  createAuthKVManager,
+  createPendingToken,
+  verifyPendingToken,
+  verifyGoogleIdToken,
+  verifyMicrosoftCode,
+  parseMicrosoftIdentity,
+  exchangeMicrosoftCode,
+  type GoogleIdentity,
+  type MicrosoftIdentity,
+} from "./auth/index.js";
 
 // Teacher Email Verification (OAuth Helper)
 export * from "./teacher-verify.js";

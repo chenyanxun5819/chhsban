@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
 import { LanguageToggle } from "@/components/common/LanguageToggle";
-import { loginWithGoogle } from "@/services/authService";
+import { loginWithGoogle, loginWithMicrosoftCode } from "@/services/authService";
 import { GoogleSignInButton } from "@/components/common/GoogleSignInButton";
+import { MicrosoftSignInButton } from "@/components/common/MicrosoftSignInButton";
 import "./login.css";
 
-/** 登入頁：唯一的登入方式是管理員開放並綁定的私人 Google 帳號（學校 Email + 密碼已於 2026-10-01 停用） */
+/** 登入頁：支持 Google（個人帳號）和 Microsoft（@chhsban.edu.my）兩種登入方式 */
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -36,6 +37,20 @@ export const Login: React.FC = () => {
     }
   };
 
+  // Microsoft authorization code 交給後端驗證
+  const handleMicrosoftCode = async (code: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      completeLogin(await loginWithMicrosoftCode(code));
+      navigate("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Microsoft 登入失敗，請稍後重試");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="login-container">
       <div className="login-card">
@@ -52,7 +67,12 @@ export const Login: React.FC = () => {
         {error && <div className="error-banner">{error}</div>}
 
         <div className="login-section">
-          <p>{t("login.googleHint")}</p>
+          <p style={{ marginBottom: 12, fontWeight: 500 }}>推薦使用學校帳號：</p>
+          <MicrosoftSignInButton onAuthCode={handleMicrosoftCode} onError={setError} />
+        </div>
+
+        <div className="login-section">
+          <p style={{ marginBottom: 12, fontWeight: 500 }}>或使用個人 Google 帳號：</p>
           <GoogleSignInButton onCredential={handleGoogleCredential} onError={setError} />
           {loading && <p>{t("login.verifying")}</p>}
         </div>
