@@ -9,7 +9,7 @@
  * - D1 免費版單次請求最多 50 次查詢：列表類端點一律批次查詢，不要逐筆查。
  */
 
-import { createAuthKVManager, createTeacherKVManager, createStudentDirectory, isLeftSchool, studentStatus, createClassroomKVManager, TutionClassStatus, AttendanceStatus, ScheduleStatus, verifyGoogleIdToken, verifyMicrosoftCode, type TutionClass, type TutionSchedule as SharedTutionSchedule } from "@chhsban/kv-utils";
+import { createAuthKVManager, createTeacherKVManager, createStudentDirectory, isLeftSchool, studentStatus, createClassroomKVManager, TutionClassStatus, AttendanceStatus, ScheduleStatus, verifyGoogleIdToken, verifyMicrosoftCodeDetailed, type TutionClass, type TutionSchedule as SharedTutionSchedule } from "@chhsban/kv-utils";
 import { TutionService } from "./tution-service";
 import { generatePDFResponse } from "./pdf-generator";
 import { buildSignedFormKey, getSignedFormResponse, isAllowedContentType } from "./signed-form";
@@ -382,7 +382,7 @@ async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response
     }
 
     // 驗證並交換 authorization code 為 ID token
-    const identity = await verifyMicrosoftCode(
+    const verification = await verifyMicrosoftCodeDetailed(
       body.code,
       env.MICROSOFT_CLIENT_ID,
       env.MICROSOFT_TENANT_ID,
@@ -390,12 +390,13 @@ async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response
       body.redirectUri,
     );
 
-    if (!identity) {
+    if (!verification.identity) {
       return jsonResponse(
-        { error: "Microsoft 登入驗證失敗，請重新登入", code: "MICROSOFT_AUTH_FAILED" },
+        { error: "Microsoft 登入驗證失敗，請重新登入", code: verification.errorCode },
         401
       );
     }
+    const identity = verification.identity;
 
     // 查找綁定的教師資料（按 email）
     const teacher = await createTeacherKVManager(env.TEACHER_KV).findTeacherByLoginEmail(identity.email);

@@ -16,8 +16,18 @@ function extractErrorMessage(error: unknown, fallback: string): string {
       throw new Error("無法連線到登入服務，請檢查網路後再試");
     }
     const apiError = error.response.data as
-      | { error?: string; message?: string }
+      | { error?: string; message?: string; code?: string }
       | undefined;
+    const microsoftCodeMessages: Record<string, string> = {
+      MICROSOFT_REDIRECT_MISMATCH: "Microsoft 回调地址未注册，请检查应用重定向 URI",
+      MICROSOFT_CLIENT_REJECTED: "Microsoft 应用验证失败，请检查客户端 ID 或密钥",
+      MICROSOFT_CODE_EXPIRED: "Microsoft 登录状态已过期，请重新点击登入",
+      MICROSOFT_TOKEN_INVALID: "Microsoft 登录凭证无效，请重新登入",
+      MICROSOFT_PROVIDER_UNAVAILABLE: "Microsoft 登录服务暂时无响应，请稍后重试",
+    };
+    if (apiError?.code && microsoftCodeMessages[apiError.code]) {
+      return microsoftCodeMessages[apiError.code];
+    }
     return apiError?.error || apiError?.message || fallback;
   }
   if (error instanceof Error) {

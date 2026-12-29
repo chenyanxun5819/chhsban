@@ -16,6 +16,17 @@ export interface MicrosoftIdentity {
   preferred_username?: string; // UPN（User Principal Name），通常是 email
 }
 
+export type MicrosoftVerifyErrorCode =
+  | "MICROSOFT_CODE_EXPIRED"
+  | "MICROSOFT_REDIRECT_MISMATCH"
+  | "MICROSOFT_CLIENT_REJECTED"
+  | "MICROSOFT_TOKEN_INVALID"
+  | "MICROSOFT_PROVIDER_UNAVAILABLE";
+
+export type MicrosoftVerifyResult =
+  | { identity: MicrosoftIdentity; errorCode?: undefined }
+  | { identity?: undefined; errorCode: MicrosoftVerifyErrorCode };
+
 /**
  * 用 authorization code 换取 access token 和 id_token
  *
@@ -161,4 +172,74 @@ export async function verifyMicrosoftCode(
   }
 
   return identity;
+}
+
+export async function verifyMicrosoftCodeDetailed(
+  code: string,
+  clientId: string,
+  tenantId: string,
+  clientSecret: string,
+  redirectUri: string,
+): Promise<MicrosoftVerifyResult> {
+  const tokenEndpoint = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
+
+  try {
+    const response = await fetch(tokenEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        scope: "openid profile email",
+        code,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code",
+        client_secret: clientSecret,
+      }).toString(),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      let errorCode: string | undefined;
+      try {
+        errorCode = (JSON.parse(errorText) as { error?: string }).error;
+      } catch {
+        errorCode = undefined;
+      }
+
+      console.warn("Microsoft token exchange failed", {
+        status: response.status,
+        errorCode,
+      });
+
+      if (errorCode === "invalid_grant") {
+        return { errorCode: "MICROSOFT_CODE_EXPIRED" };
+      }
+      if (errorCode === "redirect_uri_mismatch" || errorText.includes("redirect_uri")) {
+        return { errorCode: "MICROSOFT_REDIRECT_MISMATCH" };
+      }
+      if (errorCode === "invalid_client" || errorCode === "unauthorized_client") {
+        return { errorCode: "MICROSOFT_CLIENT_REJECTED" };
+      }
+      return { errorCode: "MICROSOFT_PROVIDER_UNAVAILABLE" };
+    }
+
+    const data = (await response.json()) as {
+      access_token?: string;
+      id_token?: string;
+    };
+
+    if (!data.id_token || !data.access_token) {
+      return { errorCode: "MICROSOFT_TOKEN_INVALID" };
+    }
+
+    const identity = parseMicrosoftIdentity(data.id_token);
+    if (!identity) {
+      return { errorCode: "MICROSOFT_TOKEN_INVALID" };
+    }
+
+    return { identity };
+  } catch (error) {
+    console.warn("Microsoft token exchange request failed", error);
+    return { errorCode: "MICROSOFT_PROVIDER_UNAVAILABLE" };
+  }
 }

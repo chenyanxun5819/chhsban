@@ -15,7 +15,7 @@ import {
   createAuthKVManager,
   createTeacherKVManager,
   verifyGoogleIdToken,
-  verifyMicrosoftCode,
+  verifyMicrosoftCodeDetailed,
   type AuthSessionData,
   type TeacherRecord,
 } from "@chhsban/kv-utils";
@@ -163,7 +163,7 @@ async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response
     }
 
     // 驗證並交換 authorization code 為 ID token
-    const identity = await verifyMicrosoftCode(
+    const verification = await verifyMicrosoftCodeDetailed(
       body.code,
       env.MICROSOFT_CLIENT_ID,
       env.MICROSOFT_TENANT_ID,
@@ -171,12 +171,13 @@ async function handleAuthMicrosoft(request: Request, env: Env): Promise<Response
       body.redirectUri,
     );
 
-    if (!identity) {
+    if (!verification.identity) {
       return jsonResponse(
-        { error: "Microsoft 登入驗證失敗，請重新登入", code: "MICROSOFT_AUTH_FAILED" },
+        { error: "Microsoft 登入驗證失敗，請重新登入", code: verification.errorCode },
         401
       );
     }
+    const identity = verification.identity;
 
     // 查找綁定的教師資料（按 email）
     const teacher = await createTeacherKVManager(env.TEACHER_KV).findTeacherByLoginEmail(identity.email);

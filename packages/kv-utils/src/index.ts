@@ -16,10 +16,13 @@ export {
   verifyPendingToken,
   verifyGoogleIdToken,
   verifyMicrosoftCode,
+  verifyMicrosoftCodeDetailed,
   parseMicrosoftIdentity,
   exchangeMicrosoftCode,
   type GoogleIdentity,
   type MicrosoftIdentity,
+  type MicrosoftVerifyErrorCode,
+  type MicrosoftVerifyResult,
 } from "./auth/index.js";
 
 // Teacher Email Verification (OAuth Helper)
