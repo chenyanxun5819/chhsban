@@ -1,5 +1,6 @@
 import axios from "axios";
 import apiClient from "@/utils/api";
+import { getMicrosoftRedirectUri } from "@/components/common/MicrosoftSignInButton";
 
 export interface AuthVerifyResponse {
   token: string;
@@ -65,7 +66,7 @@ export const loginWithMicrosoftCode = async (code: string): Promise<AuthVerifyRe
       "/auth/microsoft",
       {
         code,
-        redirectUri: window.location.origin + window.location.pathname,
+        redirectUri: getMicrosoftRedirectUri(),
       },
     );
     const authData = response.data.data;

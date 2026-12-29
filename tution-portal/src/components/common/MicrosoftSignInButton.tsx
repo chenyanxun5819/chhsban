@@ -8,6 +8,10 @@ export const MICROSOFT_CLIENT_ID: string =
 export const MICROSOFT_TENANT_ID: string =
   import.meta.env.VITE_MICROSOFT_TENANT_ID || "common";
 
+export const getMicrosoftRedirectUri = (): string =>
+  import.meta.env.VITE_MICROSOFT_REDIRECT_URI ||
+  `${window.location.origin}/login`;
+
 interface MicrosoftSignInButtonProps {
   /** 获取到 authorization code 后的回调 */
   onAuthCode: (code: string) => void;
@@ -64,7 +68,7 @@ export const MicrosoftSignInButton: React.FC<MicrosoftSignInButtonProps> = ({
     sessionStorage.setItem("microsoft_oauth_state", state);
     const scope = "openid profile email";
     const responseType = "code";
-    const redirectUri = window.location.origin + window.location.pathname;
+    const redirectUri = getMicrosoftRedirectUri();
 
     const authorizationUrl =
       `https://login.microsoftonline.com/${MICROSOFT_TENANT_ID}/oauth2/v2.0/authorize?` +
