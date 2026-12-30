@@ -19,7 +19,7 @@ export const WORKERS = {
     description: "公文系統 - SMS 學生同步 Worker",
     cronTriggers: ["0 16 * * 7", "0 16 * * 2"] as string[],
     environmentVariables: {
-      SMS_BASE_URL: "http://sms.chhsban.edu.my",
+      SMS_BASE_URL: "http://192.168.0.6",
     },
   },
   tution: {
