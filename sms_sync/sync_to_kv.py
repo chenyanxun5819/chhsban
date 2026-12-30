@@ -365,6 +365,69 @@ class SMSSync:
             self.log_msg(f"❌ 上传异常: {str(e)}")
             return False
 
+    def record_sync_status(self, success: bool, error_msg: Optional[str] = None) -> bool:
+        """记录同步到 sync_status"""
+        self.log_msg("\n📝 记录同步状态...")
+
+        if not all([CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_NAMESPACE_ID, CLOUDFLARE_API_TOKEN]):
+            self.log_msg("   ⚠️ 缺少 Cloudflare 凭证，跳过记录")
+            return False
+
+        try:
+            # 读取现有的 sync_status
+            url = f"{CF_BASE_URL}/values/sync_status"
+            resp = requests.get(url, headers=CF_HEADERS, timeout=10)
+
+            if resp.status_code == 200:
+                status_data = resp.json()
+            else:
+                status_data = {'runs': []}
+
+            # 创建新的运行记录
+            run = {
+                'started_at': datetime.now().isoformat(),
+                'finished_at': datetime.now().isoformat(),
+                'trigger': '桌机更新',
+                'triggered_by': 'local_sync_script',
+                'result': 'success' if success else 'failed',
+                'error': error_msg,
+                'total_fetched': len(self.students),
+                'active_students': sum(1 for s in self.students if s.get('sms_status') == 'active'),
+                'left_students': sum(1 for s in self.students if s.get('sms_status') == 'leave_class'),
+                'excluded_students': 0,  # 由 KV 中的数据决定
+                'synced_from': 'local_script'
+            }
+
+            # 保留最近 20 条记录
+            runs = status_data.get('runs', [])
+            runs = [run] + runs[:19]
+
+            status_data['last_run'] = run
+            status_data['last_success_at'] = run['finished_at'] if success else status_data.get('last_success_at')
+            status_data['runs'] = runs
+
+            # 上传到 KV
+            status_json = json.dumps(status_data, ensure_ascii=False)
+            url = f"{CF_BASE_URL}/values/sync_status"
+
+            resp = requests.put(
+                url,
+                headers=CF_HEADERS,
+                data=status_json.encode('utf-8'),
+                timeout=30
+            )
+
+            if resp.status_code == 200:
+                self.log_msg(f"   ✓ sync_status 记录成功")
+                return True
+            else:
+                self.log_msg(f"   ⚠️ sync_status 记录失败: HTTP {resp.status_code}")
+                return False
+
+        except Exception as e:
+            self.log_msg(f"   ⚠️ 记录异常: {str(e)}")
+            return False
+
     def run(self) -> bool:
         """运行完整的同步流程"""
         self.log_msg("=" * 60)
@@ -373,27 +436,34 @@ class SMSSync:
 
         try:
             if not self.login_sms():
+                self.record_sync_status(False, "SMS 登录失败")
                 return False
 
             if not self.fetch_all_students():
+                self.record_sync_status(False, "抓取学生名单失败")
                 return False
 
             if not self.load_excel():
+                self.record_sync_status(False, "读取 Excel 失败")
                 return False
 
             merged = self.merge_data()
 
             if not self.upload_to_kv(merged):
+                self.record_sync_status(False, "上传到 KV 失败")
                 return False
 
             self.log_msg("\n" + "=" * 60)
             self.log_msg("✅ 同步完成！")
             self.log_msg("=" * 60)
 
+            # 记录成功的同步
+            self.record_sync_status(True)
             return True
 
         except Exception as e:
             self.log_msg(f"\n❌ 错误: {str(e)}")
+            self.record_sync_status(False, str(e))
             import traceback
             traceback.print_exc()
             return False
