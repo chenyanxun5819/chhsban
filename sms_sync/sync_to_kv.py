@@ -225,7 +225,7 @@ class SMSSync:
 
         try:
             script_dir = Path(__file__).parent
-            excel_file = script_dir / "2026_hostelList.xlsx"
+            excel_file = script_dir / "../chhsban-acadoc/chhsban-acadoc/sms_sync/downloader/2026_hostelList.xlsx"
 
             if not excel_file.exists():
                 self.log_msg(f"   ⚠️ 未找到 Excel 文件: {excel_file}，住宿代码将沿用上一版")

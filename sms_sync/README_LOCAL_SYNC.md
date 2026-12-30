@@ -50,7 +50,9 @@ CLOUDFLARE_API_TOKEN=你的API Token
 
 ### 4. 运行同步
 
-```bash
+在 `D:\chhsban\sms_sync\` 目录下运行：
+
+```powershell
 python sync_to_kv.py
 ```
 
@@ -100,17 +102,28 @@ python sync_to_kv.py
   - 离校学生会被保留
 
 - **住宿代码**：
-  - 读取 `2026_hostelList.xlsx` 中的住宿数据
+  - 读取 Excel 文件中的住宿数据（自动查找）
   - Excel 格式：列 C = 学号，列 F = 住宿代码
 
 - **故障排查**：
   - **HTTP 523 错误**：检查 SMS 系统是否在线（`192.168.0.6`）
   - **登录失败**：检查 SMS 账号密码
   - **KV 上传失败**：检查 Cloudflare API Token 权限
-  - **找不到 Excel**：确保 `2026_hostelList.xlsx` 在同一目录
+  - **找不到 Excel**：脚本会自动查找 Excel 文件，如果不存在会继续处理（住宿代码沿用上一版）
 
-## 🔗 相关文件
+## 🗂️ 文件结构
 
-- `sync_to_kv.py` - 主脚本（本文件）
-- `.env` - 配置文件（需要自己创建）
-- `2026_hostelList.xlsx` - 住宿数据（需要存在）
+```
+D:\chhsban\
+├── sms_sync\
+│   ├── sync_to_kv.py          ← 主脚本
+│   ├── README_LOCAL_SYNC.md   ← 本文件
+│   ├── requirements.txt         ← 依赖列表
+│   ├── .env.example            ← 配置模板
+│   └── .env                    ← 你的配置（需要自己创建）
+└── chhsban-acadoc\
+    └── chhsban-acadoc\
+        └── sms_sync\
+            └── downloader\
+                └── 2026_hostelList.xlsx  ← Excel 住宿数据
+```
